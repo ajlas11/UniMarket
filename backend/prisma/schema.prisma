@@ -1,10 +1,80 @@
 generator client {
   provider = "prisma-client"
-  output = "../src/generated/prisma"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
 }
 
-// Add models after team approval.
+enum ItemCondition {
+  newItem
+  used
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  name         String
+  phone        String?
+  createdAt    DateTime @default(now())
+
+  listings  Listing[]
+  favorites Favorite[]
+}
+
+model Category {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+  slug String @unique
+
+  listings Listing[]
+}
+
+model Listing {
+  id          Int           @id @default(autoincrement())
+  sellerId    Int
+  categoryId  Int
+  title       String
+  description String
+  price       Decimal       @db.Decimal(10, 2)
+  location    String
+  condition   ItemCondition
+  sold        Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  seller    User           @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  category  Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images    ListingImage[]
+  favorites Favorite[]
+
+  @@index([sellerId])
+  @@index([categoryId, price])
+  @@index([price])
+  @@index([createdAt])
+}
+
+model ListingImage {
+  id           Int    @id @default(autoincrement())
+  listingId    Int
+  path         String
+  displayOrder Int    @default(0)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, displayOrder])
+}
+
+model Favorite {
+  userId    Int
+  listingId Int
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([userId, listingId])
+  @@index([listingId])
+}
