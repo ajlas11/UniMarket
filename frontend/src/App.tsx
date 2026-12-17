@@ -1,12 +1,11 @@
-import { Route, Routes, useSearchParams, useParams } from 'react-router-dom';
+import { Route, Routes, useSearchParams } from 'react-router-dom';
 import { MainLayout } from './layouts/MainLayout';
 import { Home } from './pages/Home';
 import { Marketplace } from './pages/Marketplace';
 import { Welcome } from './pages/Welcome';
 import { Badge, Button, EmptyState } from './components/ui';
-import { listings } from './mocks/marketplace';
+import { ListingDetails } from './pages/ListingDetails';
 const pages = {
-  'oglasi/:id': 'Podrobnosti oglasa',
   prijava: 'Prijava',
   priljubljeni: 'Priljubljeni',
   objavi: 'Objavi oglas',
@@ -17,14 +16,11 @@ const pages = {
 };
 function Placeholder({ title }: { title: string }) {
   const [params] = useSearchParams();
-  const { id } = useParams();
   const query = params.get('q') || params.get('kategorija');
   return (
     <EmptyState>
       <Badge>V pripravi</Badge>
-      <h1 className="text-3xl">
-        {listings.find((item) => item.id === id)?.title ?? title}
-      </h1>
+      <h1 className="text-3xl">{title}</h1>
       {query && <p className="max-w-full break-all">Izbrano: {query}</p>}
       <Button to="/">Nazaj na začetno stran</Button>
     </EmptyState>
@@ -36,6 +32,7 @@ export function App() {
       <Route path="/status" element={<Welcome />} />
       <Route element={<MainLayout />}>
         <Route index element={<Home />} />
+        <Route path="oglasi/:id" element={<ListingDetails />} />
         <Route path="oglasi" element={<Marketplace />} />
         {Object.entries(pages).map(([path, title]) => (
           <Route

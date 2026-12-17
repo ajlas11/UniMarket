@@ -5,6 +5,8 @@ export type Listing = {
   category: string;
   description: string;
   image: string;
+  seller: string;
+  additionalImages?: { image: string; alt: string }[];
   createdAt: string;
   alt: string;
 };

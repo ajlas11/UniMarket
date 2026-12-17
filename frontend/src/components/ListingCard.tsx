@@ -1,12 +1,8 @@
 import { Heart } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import type { Listing } from '../types/marketplace';
 import { Card, IconButton } from './ui';
-const euros = new Intl.NumberFormat('sl-SI', {
-  style: 'currency',
-  currency: 'EUR',
-  minimumFractionDigits: 0,
-});
+import { euros } from '../services/price';
 export function ListingCard({
   listing,
   alignPrice = false,
@@ -14,10 +10,13 @@ export function ListingCard({
   listing: Listing;
   alignPrice?: boolean;
 }) {
+  const location = useLocation();
+  const listingSearch = location.state?.listingSearch ?? location.search;
   return (
     <Card>
       <Link
         to={'/oglasi/' + listing.id}
+        state={{ listingSearch }}
         className={
           alignPrice ? 'flex h-full flex-col rounded-2xl' : 'block rounded-2xl'
         }

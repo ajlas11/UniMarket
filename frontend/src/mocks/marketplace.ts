@@ -23,11 +23,18 @@ const products = {
   headphones: {
     category: categories[1].label,
     image: '/headphones.svg',
+    additionalImages: [
+      { image: '/headphones-side.svg', alt: 'Stranski pogled na slušalke' },
+      { image: '/headphones-pad.svg', alt: 'Oblazinjena notranjost ušesnika' },
+    ],
     alt: 'Kremne naglavne slušalke z oblazinjenimi ušesniki',
   },
   books: {
     category: categories[0].label,
     image: '/books.svg',
+    additionalImages: [
+      { image: '/books-spines.svg', alt: 'Hrbti treh učbenikov' },
+    ],
     alt: 'Trije učbeniki s trdimi platnicami',
   },
   bag: {
@@ -74,14 +81,14 @@ const samples: Sample[] = [
     'headphones',
     'Brezžične slušalke',
     55,
-    'Baterija zdrži do 30 ur poslušanja.',
+    'Baterija zdrži do 30 ur poslušanja. Slušalke sem uporabljal predvsem v knjižnici. Blazinice so lepo ohranjene, na naglavnem traku je manjša praska. Priložim polnilni kabel.',
   ],
   [
     'books',
     'books',
     'Komplet učbenikov za 1. letnik FRI',
     32,
-    'Matematika, fizika in programiranje za bruce.',
+    'Matematika, fizika in programiranje za bruce. V prvih dveh knjigah je nekaj opomb s svinčnikom. Cena velja za celoten komplet.',
   ],
   [
     'bag',
@@ -288,9 +295,21 @@ const samples: Sample[] = [
     'Objektiv 50 mm za portretno fotografijo.',
   ],
 ];
+const sellerAliases = [
+  'Zelena sova',
+  'Modri zmaj',
+  'Nočni bralec',
+  'Zlata lisica',
+  'Jutranja kava',
+  'Radovedni ris',
+  'Mali oblak',
+  'Tihi jež',
+  'Jesenski list',
+];
 export const listings: Listing[] = samples.map(
   ([product, id, title, price, description], index) => ({
     ...products[product],
+    seller: sellerAliases[index % sellerAliases.length],
     id,
     title,
     price,
