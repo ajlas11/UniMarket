@@ -14,46 +14,61 @@ VALUES
 ON CONFLICT ("slug") DO NOTHING;
 
 -- Demo users
-INSERT INTO "User" ("email", "passwordHash", "name")
+INSERT INTO "User" (
+    "id",
+    "email",
+    "passwordHash",
+    "name",
+    "emailVerifiedAt",
+    "updatedAt"
+)
 VALUES
     (
+        gen_random_uuid(),
         'seller@example.com',
         '$2b$10$IdJyPu3khvcOzkBRnqifS.DpSmHeor5sMipGzt2Jrzj4zNcdQJEdO',
-        'Demo Seller'
+        'Demo Seller',
+        CURRENT_TIMESTAMP,
+        CURRENT_TIMESTAMP
     ),
     (
+        gen_random_uuid(),
         'buyer@example.com',
         '$2b$10$SmGEBNlq28SrY0YoE5gCdu1c52WKS3jS2um34cweqFSdZ7lLgw.Q.',
-        'Demo Buyer'
+        'Demo Buyer',
+        CURRENT_TIMESTAMP,
+        CURRENT_TIMESTAMP
     )
 ON CONFLICT ("email") DO NOTHING;
 
 -- Demo listings
 INSERT INTO "Listing" (
+    "id",
     "sellerId",
     "categoryId",
     "title",
     "description",
-    "price",
+    "priceCents",
     "location",
     "condition",
     "updatedAt"
 )
 SELECT
+    gen_random_uuid(),
     u."id",
     c."id",
     s.title,
     s.description,
     s.price,
     'Ljubljana',
-    'used'::"ItemCondition",
+    'USED'::"ListingCondition",
     CURRENT_TIMESTAMP
 FROM (
     VALUES
-        ('Učbenik za matematiko', 'Dobro ohranjen učbenik.', 15.00, 'books'),
-        ('Brezžične slušalke', 'Rabljene slušalke.', 35.00, 'electronics'),
-        ('Namizna svetilka', 'Primerna za študentsko sobo.', 10.00, 'living'),
-        ('Košarkarska žoga', 'Dobro ohranjena žoga.', 12.50, 'sport')
+        ('Učbenik za matematiko', 'Dobro ohranjen učbenik.', 1500, 'books'),
+        ('Brezžične slušalke', 'Rabljene slušalke.', 3500, 'electronics'),
+        ('Namizna svetilka', 'Primerna za študentsko sobo.', 1000, 'living'),
+        ('Košarkarska žoga', 'Dobro ohranjena žoga.', 1250, 'sport')
 ) AS s(title, description, price, category)
 JOIN "Category" c ON c."slug" = s.category
 JOIN "User" u ON u."email" = 'seller@example.com'

@@ -16,28 +16,45 @@ Use your configured role and database if customized. Validation checks schema co
 
 The database uses PostgreSQL 16 and Prisma ORM.
 
+The models follow the proposed marketplace API contract.
+
 | Entity | Purpose |
 | --- | --- |
-| User | User accounts and profile information |
+| User | Accounts, authentication and profiles |
 | Category | Marketplace categories |
 | Listing | Marketplace advertisements |
-| ListingImage | Image paths and display order |
+| ListingImage | Image paths and display positions |
 | Favorite | Saved advertisements |
 
-### Database constraints
+### Database design
 
-- Auto-incrementing integer primary keys.
-- Unique user email addresses.
-- Unique category names and slugs.
-- Prices stored as DECIMAL(10,2) in EUR.
-- Non-negative listing prices and image display positions.
+- UUID primary keys for users and listings.
+- Integer primary keys for categories and images.
+- Prices stored as integer euro cents.
+- Listing conditions: NEW and USED.
+- Listing statuses: ACTIVE and SOLD.
+- Unique user email addresses and category slugs.
+- Optional bcrypt password hash and Google identifier.
+- Email verification timestamp.
+- Non-negative prices and image positions.
+- Unique image positions within each listing.
 - Composite primary key for favorites.
-- Foreign key constraints between related entities.
-- Cascade deletion of listing images and favorites
-  when their listing is deleted.
-- Restricted deletion of users and categories
-  associated with existing listings.
+- Cascade deletion of listings when a user is deleted.
+- Cascade deletion of image records and favorites.
+- Restricted deletion of referenced categories.
 - Indexes for listing filtering and retrieval.
+
+### Backend integration
+
+- Convert priceCents to EUR when returning API responses.
+- Resolve category slugs to database category IDs.
+- Map listing conditions and statuses to the API format.
+- Use the authenticated user's ID when creating listings.
+- Never expose password hashes in API responses.
+- Store image files outside the database.
+- Physical image file cleanup must be handled by the backend.
+- Email verification and password reset token handling
+  still need to be agreed with the authentication developer.
 
 ### Apply migrations
 
@@ -50,23 +67,26 @@ From the repository root:
 
 ### Seed development data
 
-From the repository root:
-
     docker compose cp backend/prisma/seed.sql db:/tmp/unimarket-seed.sql
     docker compose exec db psql -U unimarket -d unimarket -v ON_ERROR_STOP=1 -f /tmp/unimarket-seed.sql
 
-The seed script creates eight categories, two demo
-users, four listings and one favorite.
+The seed script creates eight categories, two verified
+demo users, four listings and one favorite.
 
-Demo accounts are for local development only.
+Demo credentials (local development only):
+
+- seller@example.com
+- buyer@example.com
+- Password: UniMarketDemo123!
 
 ### Database integrity tests
 
     docker compose cp backend/tests/database.sql db:/tmp/database-tests.sql
     docker compose exec db psql -U unimarket -d unimarket -v ON_ERROR_STOP=1 -f /tmp/database-tests.sql
 
-The tests verify valid record creation, uniqueness,
-foreign keys, check constraints and cascade deletion.
+Ten automated tests verify record creation, uniqueness,
+foreign keys, check constraints, restricted deletion
+and cascade deletion.
 
 Test records are rolled back after execution.
 

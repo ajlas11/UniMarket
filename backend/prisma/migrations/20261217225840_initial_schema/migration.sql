@@ -1,14 +1,20 @@
 -- CreateEnum
-CREATE TYPE "ItemCondition" AS ENUM ('newItem', 'used');
+CREATE TYPE "ListingCondition" AS ENUM ('NEW', 'USED');
+
+-- CreateEnum
+CREATE TYPE "ListingStatus" AS ENUM ('ACTIVE', 'SOLD');
 
 -- CreateTable
 CREATE TABLE "User" (
-    "id" SERIAL NOT NULL,
+    "id" UUID NOT NULL,
     "email" TEXT NOT NULL,
-    "passwordHash" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "phone" TEXT,
+    "passwordHash" TEXT,
+    "googleId" TEXT,
+    "emailVerifiedAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "User_pkey" PRIMARY KEY ("id")
 );
@@ -16,25 +22,25 @@ CREATE TABLE "User" (
 -- CreateTable
 CREATE TABLE "Category" (
     "id" SERIAL NOT NULL,
-    "name" TEXT NOT NULL,
     "slug" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
 
     CONSTRAINT "Category_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "Listing" (
-    "id" SERIAL NOT NULL,
-    "sellerId" INTEGER NOT NULL,
-    "categoryId" INTEGER NOT NULL,
-    "title" TEXT NOT NULL,
+    "id" UUID NOT NULL,
+    "title" VARCHAR(120) NOT NULL,
     "description" TEXT NOT NULL,
-    "price" DECIMAL(10,2) NOT NULL,
-    "location" TEXT NOT NULL,
-    "condition" "ItemCondition" NOT NULL,
-    "sold" BOOLEAN NOT NULL DEFAULT false,
+    "priceCents" INTEGER NOT NULL,
+    "condition" "ListingCondition" NOT NULL,
+    "status" "ListingStatus" NOT NULL DEFAULT 'ACTIVE',
+    "location" VARCHAR(120) NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
+    "sellerId" UUID NOT NULL,
+    "categoryId" INTEGER NOT NULL,
 
     CONSTRAINT "Listing_pkey" PRIMARY KEY ("id")
 );
@@ -42,17 +48,18 @@ CREATE TABLE "Listing" (
 -- CreateTable
 CREATE TABLE "ListingImage" (
     "id" SERIAL NOT NULL,
-    "listingId" INTEGER NOT NULL,
     "path" TEXT NOT NULL,
-    "displayOrder" INTEGER NOT NULL DEFAULT 0,
+    "alt" TEXT NOT NULL DEFAULT '',
+    "position" INTEGER NOT NULL,
+    "listingId" UUID NOT NULL,
 
     CONSTRAINT "ListingImage_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "Favorite" (
-    "userId" INTEGER NOT NULL,
-    "listingId" INTEGER NOT NULL,
+    "userId" UUID NOT NULL,
+    "listingId" UUID NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "Favorite_pkey" PRIMARY KEY ("userId","listingId")
@@ -62,7 +69,7 @@ CREATE TABLE "Favorite" (
 CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Category_name_key" ON "Category"("name");
+CREATE UNIQUE INDEX "User_googleId_key" ON "User"("googleId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Category_slug_key" ON "Category"("slug");
@@ -71,22 +78,22 @@ CREATE UNIQUE INDEX "Category_slug_key" ON "Category"("slug");
 CREATE INDEX "Listing_sellerId_idx" ON "Listing"("sellerId");
 
 -- CreateIndex
-CREATE INDEX "Listing_categoryId_price_idx" ON "Listing"("categoryId", "price");
+CREATE INDEX "Listing_categoryId_idx" ON "Listing"("categoryId");
 
 -- CreateIndex
-CREATE INDEX "Listing_price_idx" ON "Listing"("price");
+CREATE INDEX "Listing_status_createdAt_idx" ON "Listing"("status", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "Listing_createdAt_idx" ON "Listing"("createdAt");
+CREATE INDEX "Listing_priceCents_idx" ON "Listing"("priceCents");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "ListingImage_listingId_displayOrder_key" ON "ListingImage"("listingId", "displayOrder");
+CREATE UNIQUE INDEX "ListingImage_listingId_position_key" ON "ListingImage"("listingId", "position");
 
 -- CreateIndex
 CREATE INDEX "Favorite_listingId_idx" ON "Favorite"("listingId");
 
 -- AddForeignKey
-ALTER TABLE "Listing" ADD CONSTRAINT "Listing_sellerId_fkey" FOREIGN KEY ("sellerId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Listing" ADD CONSTRAINT "Listing_sellerId_fkey" FOREIGN KEY ("sellerId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Listing" ADD CONSTRAINT "Listing_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "Category"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -100,12 +107,12 @@ ALTER TABLE "Favorite" ADD CONSTRAINT "Favorite_userId_fkey" FOREIGN KEY ("userI
 -- AddForeignKey
 ALTER TABLE "Favorite" ADD CONSTRAINT "Favorite_listingId_fkey" FOREIGN KEY ("listingId") REFERENCES "Listing"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- Prevent invalid listing prices
+-- Prevent negative listing prices
 ALTER TABLE "Listing"
-ADD CONSTRAINT "Listing_price_check"
-CHECK ("price" >= 0 AND "price" <> 'NaN'::numeric);
+ADD CONSTRAINT "Listing_priceCents_check"
+CHECK ("priceCents" >= 0);
 
--- Prevent negative image display positions
+-- Prevent negative image positions
 ALTER TABLE "ListingImage"
-ADD CONSTRAINT "ListingImage_displayOrder_check"
-CHECK ("displayOrder" >= 0);
+ADD CONSTRAINT "ListingImage_position_check"
+CHECK ("position" >= 0);
