@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { ComponentProps, ReactNode } from 'react';
 import { LoaderCircle, Search, SearchX } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 const styles = {
   primary: 'bg-forest text-white hover:bg-pine',
   accent: 'bg-apricot text-pine hover:bg-orange-200',
@@ -49,9 +49,19 @@ export function Input({ className = '', ...props }: ComponentProps<'input'>) {
   );
 }
 export function SearchInput() {
+  const navigate = useNavigate();
   const { t } = useTranslation();
   return (
     <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        navigate(
+          '/oglasi?' +
+            new URLSearchParams({
+              q: String(new FormData(e.currentTarget).get('q')),
+            }),
+        );
+      }}
       action="/oglasi"
       role="search"
       className="flex items-center gap-1 rounded-2xl border border-line bg-surface p-2 shadow-sm sm:gap-3 sm:p-3 sm:pl-6"

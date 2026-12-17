@@ -66,3 +66,14 @@ test('each language supplies its own interface keys and plural forms', () => {
       assert.ok(bundle['count_' + form]);
   }
 });
+test('large result counts use the selected number format', async () => {
+  for (const language of Object.keys(languages)) {
+    await i18n.changeLanguage(language);
+    assert.ok(
+      resultCount(12345).includes(
+        new Intl.NumberFormat(language).format(12345),
+      ),
+    );
+  }
+  await i18n.changeLanguage('sl');
+});

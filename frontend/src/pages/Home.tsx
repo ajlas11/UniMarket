@@ -1,12 +1,14 @@
+import { useCatalog } from '../hooks/useCatalog';
 import { useTranslation } from 'react-i18next';
 import { categoryKey } from '../mocks/marketplace';
 import { ArrowRight, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button, SearchInput, SectionHeading } from '../components/ui';
 import { ListingCard } from '../components/ListingCard';
-import { categories, listings } from '../mocks/marketplace';
+import { categories } from '../mocks/marketplace';
 import { HeroArt } from '../components/HeroArt';
 export function Home() {
+  const listings = useCatalog().filter((item) => !item.sold);
   const { t } = useTranslation();
   return (
     <div className="pt-6 sm:pt-8">

@@ -1,3 +1,6 @@
+import { Profile, Favorites } from './pages/Profile';
+import { Editor } from './pages/Editor';
+import { Protected, Account } from './pages/Account';
 import { useTranslation } from 'react-i18next';
 import { Route, Routes, useSearchParams } from 'react-router-dom';
 import { MainLayout } from './layouts/MainLayout';
@@ -7,9 +10,6 @@ import { Welcome } from './pages/Welcome';
 import { Badge, Button, EmptyState } from './components/ui';
 import { ListingDetails } from './pages/ListingDetails';
 const pages = {
-  prijava: 'login',
-  priljubljeni: 'favorites',
-  objavi: 'post',
   'o-nas': 'about',
   pomoc: 'help',
   pogoji: 'terms',
@@ -38,6 +38,26 @@ export function App() {
     <Routes>
       <Route path="/status" element={<Welcome />} />
       <Route element={<MainLayout />}>
+        <Route path="prijava" element={<Account key="login" mode="login" />} />
+        <Route
+          path="registracija"
+          element={<Account key="register" mode="register" />}
+        />
+        <Route path="potrdi" element={<Account key="verify" mode="verify" />} />
+        <Route
+          path="pozabljeno"
+          element={<Account key="forgot" mode="forgot" />}
+        />
+        <Route
+          path="ponastavi"
+          element={<Account key="reset" mode="reset" />}
+        />
+        <Route element={<Protected />}>
+          <Route path="profil" element={<Profile />} />
+          <Route path="objavi" element={<Editor />} />
+          <Route path="oglasi/:id/uredi" element={<Editor />} />
+          <Route path="priljubljeni" element={<Favorites />} />
+        </Route>
         <Route index element={<Home />} />
         <Route path="oglasi/:id" element={<ListingDetails />} />
         <Route path="oglasi" element={<Marketplace />} />

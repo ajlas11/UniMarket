@@ -1,3 +1,4 @@
+import { useUser } from '../hooks/useUser';
 import { useTranslation } from 'react-i18next';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { useState, useRef, useEffect } from 'react';
@@ -7,6 +8,7 @@ import { Logo } from '../components/Logo';
 import { Button, Container, IconButton } from '../components/ui';
 function Navbar() {
   const { t } = useTranslation();
+  const user = useUser();
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   return (
@@ -59,9 +61,9 @@ function Navbar() {
             </Link>
             <Link
               className="flex min-h-11 items-center hover:underline"
-              to="/prijava"
+              to={user ? '/profil' : '/prijava'}
             >
-              {t('login')}
+              {t(user ? 'profile' : 'login')}
             </Link>
             <Button to="/objavi">
               <Plus size={19} />

@@ -350,6 +350,8 @@ const sellerAliases = [
 export const listings: Listing[] = samples.map(
   ([product, id, title, price, description], index) => ({
     ...products[product],
+    location: ['Ljubljana', 'Maribor', 'Koper'][index % 3],
+    condition: index % 4 ? 'used' : 'newItem',
     seller: sellerAliases[index % sellerAliases.length],
     id,
     title,

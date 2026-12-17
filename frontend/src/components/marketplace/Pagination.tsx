@@ -10,7 +10,8 @@ export function Pagination({
   pages: number;
   go: (page: number) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const number = new Intl.NumberFormat(i18n.language);
   if (pages < 2) return null;
   return (
     <nav
@@ -27,12 +28,12 @@ export function Pagination({
       {Array.from({ length: pages }, (_, i) => i + 1).map((page) => (
         <button
           key={page}
-          aria-label={t('page', { page })}
+          aria-label={t('page', { page: number.format(page) })}
           aria-current={page === current ? 'page' : undefined}
           className="size-11 rounded-full bg-white font-semibold hover:bg-sage aria-[current=page]:bg-forest aria-[current=page]:text-white"
           onClick={() => go(page)}
         >
-          {page}
+          {number.format(page)}
         </button>
       ))}
       <IconButton

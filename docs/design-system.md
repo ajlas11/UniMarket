@@ -41,7 +41,7 @@ Import shared controls from ../components/ui in a page.
 - SearchInput is a standalone GET form targeting /oglasi?q=…. Category links use kategorija. These parameters are provisional UI conventions.
 - Badge labels short states. Card wraps article content. SectionHeading accepts an optional action. LoadingSpinner announces loading. EmptyState accepts explanatory children and a next action.
 - Logo.tsx provides variant="horizontal", "stacked" or "icon" and tone="dark" or "light". Use light on forest. Keep public/favicon.svg in sync.
-- ListingCard accepts a Listing from types/marketplace.ts. Use alignPrice in the marketplace grid. Favorites are disabled. The eight categories, prices and original SVG illustrations are examples, independent of the database.
+- ListingCard accepts a Listing from types/marketplace.ts. Use alignPrice in the marketplace grid. Favorite buttons use the shared demo session. The eight categories, prices and original SVG illustrations are examples, independent of the database.
 - Home uses HeroArt. The existing Welcome connectivity view lives at /status. The shared API client remains in services/api.ts.
 
 ## Marketplace browsing

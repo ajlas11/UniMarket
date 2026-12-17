@@ -34,3 +34,8 @@ test('related listings respect a four-item limit and empty groups', () => {
     others.slice(0, 4),
   );
 });
+test('detail service resolves metadata and missing records', async () => {
+  const { loadListing } = await import('../src/services/listingDetails.ts');
+  assert.ok((await loadListing(listings, listings[0].id)).listing.location);
+  assert.equal((await loadListing([], 'missing')).listing, undefined);
+});

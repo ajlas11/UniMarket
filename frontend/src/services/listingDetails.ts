@@ -9,3 +9,23 @@ export function relatedListings(items: Listing[], current: Listing) {
     )
     .slice(0, 4);
 }
+export type DetailResult = {
+  id: string | undefined;
+  listing?: Listing;
+  error?: boolean;
+};
+export async function loadListing(
+  items: Listing[],
+  id: string | undefined,
+): Promise<DetailResult> {
+  return { id, listing: findListing(items, id) };
+}
+
+const reports = new Set<string>();
+export function reportListing(id: string) {
+  reports.add(id);
+  return new Set(reports);
+}
+export function reportedListings() {
+  return new Set(reports);
+}

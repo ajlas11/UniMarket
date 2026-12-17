@@ -1,7 +1,9 @@
+import { useCatalog } from '../hooks/useCatalog';
 import { useSearchParams } from 'react-router-dom';
-import { categories, listings } from '../mocks/marketplace';
+import { categories } from '../mocks/marketplace';
 import { browse, readCriteria, type Criteria } from '../services/marketplace';
 export function useMarketplaceFilters() {
+  const listings = useCatalog().filter((item) => !item.sold);
   const [params, setParams] = useSearchParams();
   const criteria = readCriteria(
     params,

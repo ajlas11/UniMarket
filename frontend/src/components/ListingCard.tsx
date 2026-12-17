@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { categoryKey } from '../mocks/marketplace';
-import { Heart } from 'lucide-react';
+import { Favorite } from './Favorite';
 import { Link, useLocation } from 'react-router-dom';
 import type { Listing } from '../types/marketplace';
-import { Card, IconButton } from './ui';
+import { Card } from './ui';
 import { euros } from '../services/price';
 export function ListingCard({
   listing,
@@ -38,16 +38,20 @@ export function ListingCard({
           <p className="text-xs text-muted">
             {t(categoryKey(listing.category))}
           </p>
-          <h3 className="my-2 text-base sm:text-lg">{listing.title}</h3>
+          <h3 className="my-2 wrap-anywhere text-base sm:text-lg">
+            {listing.title}
+          </h3>
           <strong className="mt-auto text-lg text-forest">
-            {euros(i18n.language).format(listing.price)}
+            {listing.sold
+              ? t('sold')
+              : listing.price === 0
+                ? t('free')
+                : euros(i18n.language).format(listing.price)}
           </strong>
         </div>
       </Link>
       <div className="absolute top-2 right-2">
-        <IconButton disabled aria-label={t('disabledFavorite')}>
-          <Heart size={20} />
-        </IconButton>
+        <Favorite id={listing.id} />
       </div>
     </Card>
   );

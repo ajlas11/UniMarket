@@ -1,4 +1,8 @@
 export type Listing = {
+  location: string;
+  condition: 'newItem' | 'used';
+  owner?: string;
+  sold?: boolean;
   id: string;
   title: string;
   price: number;
