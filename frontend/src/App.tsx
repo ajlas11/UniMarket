@@ -1,11 +1,11 @@
 import { Route, Routes, useSearchParams, useParams } from 'react-router-dom';
 import { MainLayout } from './layouts/MainLayout';
 import { Home } from './pages/Home';
+import { Marketplace } from './pages/Marketplace';
 import { Welcome } from './pages/Welcome';
 import { Badge, Button, EmptyState } from './components/ui';
 import { listings } from './mocks/marketplace';
 const pages = {
-  oglasi: 'Razišči oglase',
   'oglasi/:id': 'Podrobnosti oglasa',
   prijava: 'Prijava',
   priljubljeni: 'Priljubljeni',
@@ -36,6 +36,7 @@ export function App() {
       <Route path="/status" element={<Welcome />} />
       <Route element={<MainLayout />}>
         <Route index element={<Home />} />
+        <Route path="oglasi" element={<Marketplace />} />
         {Object.entries(pages).map(([path, title]) => (
           <Route
             key={path}

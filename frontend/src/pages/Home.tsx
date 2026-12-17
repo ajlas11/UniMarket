@@ -69,7 +69,7 @@ export function Home() {
           Sveže na tržnici.
         </SectionHeading>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:gap-6">
-          {listings.map((listing) => (
+          {listings.slice(0, 8).map((listing) => (
             <ListingCard key={listing.id} listing={listing} />
           ))}
         </div>

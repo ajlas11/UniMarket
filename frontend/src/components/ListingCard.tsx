@@ -1,26 +1,41 @@
 import { Heart } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import type { Listing } from '../mocks/marketplace';
+import type { Listing } from '../types/marketplace';
 import { Card, IconButton } from './ui';
 const euros = new Intl.NumberFormat('sl-SI', {
   style: 'currency',
   currency: 'EUR',
   minimumFractionDigits: 0,
 });
-export function ListingCard({ listing }: { listing: Listing }) {
+export function ListingCard({
+  listing,
+  alignPrice = false,
+}: {
+  listing: Listing;
+  alignPrice?: boolean;
+}) {
   return (
     <Card>
-      <Link to={'/oglasi/' + listing.id} className="block rounded-2xl">
+      <Link
+        to={'/oglasi/' + listing.id}
+        className={
+          alignPrice ? 'flex h-full flex-col rounded-2xl' : 'block rounded-2xl'
+        }
+      >
         <img
           loading="lazy"
-          src={'/' + listing.id + '.svg'}
+          src={listing.image}
           alt={listing.alt}
           className="aspect-[5/4] w-full rounded-t-2xl bg-sage object-contain p-4"
         />
-        <div className="p-3 sm:p-5">
+        <div
+          className={
+            alignPrice ? 'flex grow flex-col p-3 sm:p-5' : 'p-3 sm:p-5'
+          }
+        >
           <p className="text-xs text-muted">{listing.category}</p>
           <h3 className="my-2 text-base sm:text-lg">{listing.title}</h3>
-          <strong className="text-lg text-forest">
+          <strong className="mt-auto text-lg text-forest">
             {euros.format(listing.price)}
           </strong>
         </div>

@@ -41,3 +41,6 @@
     @apply transition-colors motion-reduce:transition-none;
   }
 }
+body:has(dialog:modal) {
+  overflow: hidden;
+}

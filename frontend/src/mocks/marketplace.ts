@@ -1,3 +1,4 @@
+import type { Listing } from '../types/marketplace';
 import {
   BookOpen,
   Laptop,
@@ -18,68 +19,282 @@ export const categories = [
   { label: 'Prosti čas', icon: Gamepad2, color: 'bg-[#f2ded7]' },
   { label: 'Ostalo', icon: Shapes, color: 'bg-[#d7e9e5]' },
 ];
-export type Listing = {
-  id: string;
-  title: string;
-  price: number;
-  category: string;
-  alt: string;
-};
-export const listings: Listing[] = [
-  {
-    id: 'headphones',
-    title: 'Brezžične slušalke',
-    price: 55,
+const products = {
+  headphones: {
     category: categories[1].label,
+    image: '/headphones.svg',
     alt: 'Kremne naglavne slušalke z oblazinjenimi ušesniki',
   },
-  {
-    id: 'books',
-    title: 'Komplet učbenikov za 1. letnik FRI',
-    price: 32,
+  books: {
     category: categories[0].label,
+    image: '/books.svg',
     alt: 'Trije učbeniki s trdimi platnicami',
   },
-  {
-    id: 'bag',
-    title: 'Platnen nahrbtnik, 20 l',
-    price: 24,
+  bag: {
     category: categories[3].label,
+    image: '/bag.svg',
     alt: 'Peščen nahrbtnik z usnjenimi trakovi',
   },
-  {
-    id: 'lamp',
-    title: 'Nastavljiva namizna svetilka',
-    price: 15,
+  lamp: {
     category: categories[2].label,
+    image: '/lamp.svg',
     alt: 'Oranžna svetilka z gibljivim stojalom',
   },
-  {
-    id: 'pencil',
-    title: 'Set treh tehničnih svinčnikov',
-    price: 7.5,
+  pencil: {
     category: categories[5].label,
+    image: '/pencil.svg',
     alt: 'Trije barvni tehnični svinčniki',
   },
-  {
-    id: 'ball',
-    title: 'Košarkarska žoga, velikost 7',
-    price: 12,
+  ball: {
     category: categories[4].label,
+    image: '/ball.svg',
     alt: 'Oranžna košarkarska žoga',
   },
-  {
-    id: 'camera',
-    title: 'Analogni fotoaparat 35 mm',
-    price: 65,
+  camera: {
     category: categories[6].label,
+    image: '/camera.svg',
     alt: 'Črno-srebrn fotoaparat z velikim objektivom',
   },
-  {
-    id: 'cup',
-    title: 'Keramična skodelica',
-    price: 5,
+  cup: {
     category: categories[7].label,
+    image: '/cup.svg',
     alt: 'Zelena skodelica z ročajem',
   },
+};
+type Sample = [
+  product: keyof typeof products,
+  id: string,
+  title: string,
+  price: number,
+  description: string,
 ];
+const samples: Sample[] = [
+  [
+    'headphones',
+    'headphones',
+    'Brezžične slušalke',
+    55,
+    'Baterija zdrži do 30 ur poslušanja.',
+  ],
+  [
+    'books',
+    'books',
+    'Komplet učbenikov za 1. letnik FRI',
+    32,
+    'Matematika, fizika in programiranje za bruce.',
+  ],
+  [
+    'bag',
+    'bag',
+    'Platnen nahrbtnik, 20 l',
+    24,
+    'Za predavanja in krajše izlete.',
+  ],
+  [
+    'lamp',
+    'lamp',
+    'Nastavljiva namizna svetilka',
+    15,
+    'Nastavljiv kot za večerno učenje.',
+  ],
+  [
+    'pencil',
+    'pencil',
+    'Set treh tehničnih svinčnikov',
+    7.5,
+    'Priložene so rezervne mine.',
+  ],
+  [
+    'ball',
+    'ball',
+    'Košarkarska žoga, velikost 7',
+    12,
+    'Primerna za igro na prostem.',
+  ],
+  [
+    'camera',
+    'camera',
+    'Analogni fotoaparat 35 mm',
+    65,
+    'Preizkušen s črno-belim filmom.',
+  ],
+  [
+    'cup',
+    'cup',
+    'Keramična skodelica',
+    5,
+    'Ročno poslikana, primerna za pomivalni stroj.',
+  ],
+  [
+    'books',
+    'books-2',
+    'Učbenik za matematiko',
+    14,
+    'Analiza z rešenimi nalogami za izpit.',
+  ],
+  [
+    'camera',
+    'camera-2',
+    'Fotoaparat za začetnike',
+    42,
+    'Priložena sta torbica in pas.',
+  ],
+  [
+    'cup',
+    'cup-2',
+    'Skodelici za kavo',
+    9,
+    'Par za jutranjo kavo v študentskem domu.',
+  ],
+  [
+    'headphones',
+    'headphones-2',
+    'Studijske slušalke',
+    89,
+    'Zaprt model za snemanje glasbe.',
+  ],
+  [
+    'lamp',
+    'lamp-2',
+    'Bralna svetilka LED',
+    11,
+    'Varčna lučka za nočno omarico.',
+  ],
+  [
+    'ball',
+    'ball-2',
+    'Žoga za ulično košarko',
+    8,
+    'Trpežna površina za asfalt.',
+  ],
+  [
+    'bag',
+    'bag-2',
+    'Nahrbtnik za prenosnik',
+    37,
+    'Oblazinjen predal za računalnik do 15 palcev.',
+  ],
+  [
+    'pencil',
+    'pencil-2',
+    'Svinčniki za risanje',
+    6,
+    'Različne trdote za skiciranje.',
+  ],
+  [
+    'books',
+    'books-3',
+    'Zbirka nalog iz fizike',
+    10,
+    'Vaje iz mehanike s postopki reševanja.',
+  ],
+  [
+    'headphones',
+    'headphones-3',
+    'Slušalke z mikrofonom',
+    25,
+    'Za spletne sestanke in predavanja.',
+  ],
+  [
+    'ball',
+    'ball-3',
+    'Dvoranska košarkarska žoga',
+    19,
+    'Velikost 6, uporabljena le na treningih.',
+  ],
+  [
+    'cup',
+    'cup-3',
+    'Ročno izdelan lonček',
+    13,
+    'Glazirana keramika iz lokalne delavnice.',
+  ],
+  [
+    'bag',
+    'bag-3',
+    'Manjši mestni nahrbtnik',
+    18,
+    'Lahek model s sprednjim žepom.',
+  ],
+  [
+    'lamp',
+    'lamp-3',
+    'Svetilka za pisalno mizo',
+    22,
+    'Kovinsko ohišje in nastavljiva višina.',
+  ],
+  [
+    'camera',
+    'camera-3',
+    'Retro fotoaparat na film',
+    75,
+    'Delujoča bliskavica in nov film.',
+  ],
+  [
+    'pencil',
+    'pencil-3',
+    'Tehnični svinčniki 0,5 mm',
+    4,
+    'Komplet z rezervnimi minami.',
+  ],
+  [
+    'cup',
+    'cup-4',
+    'Velika skodelica za čaj',
+    3,
+    'Prostornina 400 ml, brez poškodb.',
+  ],
+  [
+    'pencil',
+    'pencil-4',
+    'Pribor za tehnično risanje',
+    16,
+    'Svinčniki in ravnilo za načrtovanje.',
+  ],
+  [
+    'books',
+    'books-4',
+    'Osnove programiranja',
+    21,
+    'Učbenik z vajami v jeziku Python.',
+  ],
+  [
+    'lamp',
+    'lamp-4',
+    'Lučka za študentsko sobo',
+    9,
+    'Topla svetloba za večerno branje.',
+  ],
+  [
+    'headphones',
+    'headphones-4',
+    'Slušalke za potovanja',
+    110,
+    'Aktivno odpravljanje hrupa na avtobusu.',
+  ],
+  [
+    'bag',
+    'bag-4',
+    'Šolski nahrbtnik iz platna',
+    20,
+    'Prostoren model za učbenike in zvezke.',
+  ],
+  ['ball', 'ball-4', 'Žoga za trening košarke', 14, 'Priložena je tlačilka.'],
+  [
+    'camera',
+    'camera-4',
+    'Zrcalnorefleksni fotoaparat',
+    145,
+    'Objektiv 50 mm za portretno fotografijo.',
+  ],
+];
+export const listings: Listing[] = samples.map(
+  ([product, id, title, price, description], index) => ({
+    ...products[product],
+    id,
+    title,
+    price,
+    description,
+    createdAt: new Date(Date.UTC(2026, 10, 30 - index)).toISOString(),
+  }),
+);
