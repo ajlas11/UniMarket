@@ -1,0 +1,23 @@
+{
+  "name": "frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "react-router-dom": "^7"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "vite": "^7",
+    "@vitejs/plugin-react": "^5",
+    "tailwindcss": "^4",
+    "@tailwindcss/vite": "^4",
+    "eslint-plugin-react-hooks": "^7"
+  }
+}

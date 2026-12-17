@@ -1,0 +1,24 @@
+{
+  "name": "backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "test": "tsx --test tests/*.test.ts",
+    "db:validate": "prisma validate"
+  },
+  "dependencies": {
+    "express": "^5",
+    "cors": "^2",
+    "dotenv": "^16",
+    "@prisma/client": "7.10.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5",
+    "@types/cors": "^2",
+    "prisma": "7.10.1",
+    "tsx": "^4"
+  }
+}
