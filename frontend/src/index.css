@@ -1,1 +1,43 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/manrope/index.css';
+@theme {
+  --font-sans: 'Inter Variable', sans-serif;
+  --font-heading: 'Manrope Variable', sans-serif;
+  --color-forest: #183d36;
+  --color-pine: #102e28;
+  --color-cream: #f7f5ef;
+  --color-apricot: #e9a15b;
+  --color-sage: #dce7d8;
+  --color-ink: #202723;
+  --color-muted: #626b65;
+  --color-surface: #ffffff;
+  --color-line: #e3e5dd;
+  --color-error: #b91c1c;
+  --color-success: #15803d;
+}
+@layer base {
+  body {
+    @apply bg-cream text-ink;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading font-extrabold tracking-tight;
+  }
+  :focus-visible {
+    outline: 3px solid #b65b07;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px white;
+  }
+  button:enabled {
+    cursor: pointer;
+  }
+  :disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+  a,
+  button {
+    @apply transition-colors motion-reduce:transition-none;
+  }
+}
