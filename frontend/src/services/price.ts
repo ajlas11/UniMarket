@@ -1,5 +1,6 @@
-export const euros = new Intl.NumberFormat('sl-SI', {
-  style: 'currency',
-  currency: 'EUR',
-  minimumFractionDigits: 0,
-});
+export const euros = (language: string) =>
+  new Intl.NumberFormat(language, {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: 0,
+  });

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { categoryKey } from '../mocks/marketplace';
 import { Heart } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import type { Listing } from '../types/marketplace';
@@ -10,6 +12,7 @@ export function ListingCard({
   listing: Listing;
   alignPrice?: boolean;
 }) {
+  const { t, i18n } = useTranslation();
   const location = useLocation();
   const listingSearch = location.state?.listingSearch ?? location.search;
   return (
@@ -24,7 +27,7 @@ export function ListingCard({
         <img
           loading="lazy"
           src={listing.image}
-          alt={listing.alt}
+          alt={t(listing.alt)}
           className="aspect-[5/4] w-full rounded-t-2xl bg-sage object-contain p-4"
         />
         <div
@@ -32,18 +35,17 @@ export function ListingCard({
             alignPrice ? 'flex grow flex-col p-3 sm:p-5' : 'p-3 sm:p-5'
           }
         >
-          <p className="text-xs text-muted">{listing.category}</p>
+          <p className="text-xs text-muted">
+            {t(categoryKey(listing.category))}
+          </p>
           <h3 className="my-2 text-base sm:text-lg">{listing.title}</h3>
           <strong className="mt-auto text-lg text-forest">
-            {euros.format(listing.price)}
+            {euros(i18n.language).format(listing.price)}
           </strong>
         </div>
       </Link>
       <div className="absolute top-2 right-2">
-        <IconButton
-          disabled
-          aria-label="Shranjevanje med priljubljene še ni na voljo"
-        >
+        <IconButton disabled aria-label={t('disabledFavorite')}>
           <Heart size={20} />
         </IconButton>
       </div>

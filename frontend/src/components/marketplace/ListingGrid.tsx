@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { Listing } from '../../types/marketplace';
 import { ListingCard } from '../ListingCard';
 import { LoadingSpinner, EmptyState, Button } from '../ui';
@@ -12,6 +13,7 @@ export function ListingGrid({
   loading?: boolean;
   error?: string;
 }) {
+  const { t } = useTranslation();
   if (loading)
     return (
       <div className="grid place-items-center py-16">
@@ -21,15 +23,15 @@ export function ListingGrid({
   if (error)
     return (
       <p role="alert" className="text-error">
-        {error}
+        {t('loadError')}
       </p>
     );
   if (!items.length)
     return (
       <EmptyState>
-        <h2 className="text-2xl">Ni najdenih oglasov.</h2>
-        <p>Poskusi z drugim iskalnim izrazom ali spremeni filtre.</p>
-        <Button onClick={clear}>Počisti filtre</Button>
+        <h2 className="text-2xl">{t('empty')}</h2>
+        <p>{t('retry')}</p>
+        <Button onClick={clear}>{t('clear')}</Button>
       </EmptyState>
     );
   return (

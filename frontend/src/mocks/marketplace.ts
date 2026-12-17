@@ -10,62 +10,103 @@ import {
   Shapes,
 } from 'lucide-react';
 export const categories = [
-  { label: 'Učbeniki in študijsko gradivo', icon: BookOpen, color: 'bg-sage' },
-  { label: 'Elektronika', icon: Laptop, color: 'bg-[#dfe8ef]' },
-  { label: 'Dom in bivanje', icon: Armchair, color: 'bg-[#f6e2cc]' },
-  { label: 'Oblačila', icon: Shirt, color: 'bg-[#ebe3ef]' },
-  { label: 'Šport', icon: Dumbbell, color: 'bg-[#e2ead2]' },
-  { label: 'Študijski pripomočki', icon: PencilRuler, color: 'bg-[#f3e8c8]' },
-  { label: 'Prosti čas', icon: Gamepad2, color: 'bg-[#f2ded7]' },
-  { label: 'Ostalo', icon: Shapes, color: 'bg-[#d7e9e5]' },
+  {
+    key: 'categories.books',
+    label: 'Učbeniki in študijsko gradivo',
+    icon: BookOpen,
+    color: 'bg-sage',
+  },
+  {
+    key: 'categories.electronics',
+    label: 'Elektronika',
+    icon: Laptop,
+    color: 'bg-[#dfe8ef]',
+  },
+  {
+    key: 'categories.living',
+    label: 'Dom in bivanje',
+    icon: Armchair,
+    color: 'bg-[#f6e2cc]',
+  },
+  {
+    key: 'categories.clothes',
+    label: 'Oblačila',
+    icon: Shirt,
+    color: 'bg-[#ebe3ef]',
+  },
+  {
+    key: 'categories.sport',
+    label: 'Šport',
+    icon: Dumbbell,
+    color: 'bg-[#e2ead2]',
+  },
+  {
+    key: 'categories.supplies',
+    label: 'Študijski pripomočki',
+    icon: PencilRuler,
+    color: 'bg-[#f3e8c8]',
+  },
+  {
+    key: 'categories.leisure',
+    label: 'Prosti čas',
+    icon: Gamepad2,
+    color: 'bg-[#f2ded7]',
+  },
+  {
+    key: 'categories.other',
+    label: 'Ostalo',
+    icon: Shapes,
+    color: 'bg-[#d7e9e5]',
+  },
 ];
+export function categoryKey(label: string) {
+  return categories.find((item) => item.label === label)?.key ?? label;
+}
 const products = {
   headphones: {
     category: categories[1].label,
     image: '/headphones.svg',
     additionalImages: [
-      { image: '/headphones-side.svg', alt: 'Stranski pogled na slušalke' },
-      { image: '/headphones-pad.svg', alt: 'Oblazinjena notranjost ušesnika' },
+      { image: '/headphones-side.svg', alt: 'alt.side' },
+      { image: '/headphones-pad.svg', alt: 'alt.pad' },
     ],
-    alt: 'Kremne naglavne slušalke z oblazinjenimi ušesniki',
+    alt: 'alt.headphones',
   },
   books: {
     category: categories[0].label,
     image: '/books.svg',
-    additionalImages: [
-      { image: '/books-spines.svg', alt: 'Hrbti treh učbenikov' },
-    ],
-    alt: 'Trije učbeniki s trdimi platnicami',
+    additionalImages: [{ image: '/books-spines.svg', alt: 'alt.spines' }],
+    alt: 'alt.books',
   },
   bag: {
     category: categories[3].label,
     image: '/bag.svg',
-    alt: 'Peščen nahrbtnik z usnjenimi trakovi',
+    alt: 'alt.bag',
   },
   lamp: {
     category: categories[2].label,
     image: '/lamp.svg',
-    alt: 'Oranžna svetilka z gibljivim stojalom',
+    alt: 'alt.lamp',
   },
   pencil: {
     category: categories[5].label,
     image: '/pencil.svg',
-    alt: 'Trije barvni tehnični svinčniki',
+    alt: 'alt.pencil',
   },
   ball: {
     category: categories[4].label,
     image: '/ball.svg',
-    alt: 'Oranžna košarkarska žoga',
+    alt: 'alt.ball',
   },
   camera: {
     category: categories[6].label,
     image: '/camera.svg',
-    alt: 'Črno-srebrn fotoaparat z velikim objektivom',
+    alt: 'alt.camera',
   },
   cup: {
     category: categories[7].label,
     image: '/cup.svg',
-    alt: 'Zelena skodelica z ročajem',
+    alt: 'alt.cup',
   },
 };
 type Sample = [

@@ -1,14 +1,16 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, ImageOff } from 'lucide-react';
 import type { Listing } from '../types/marketplace';
 import { IconButton } from './ui';
 function ProductImage({ image, alt }: Pick<Listing, 'image' | 'alt'>) {
+  const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   if (failed || !image)
     return (
       <span
         role="img"
-        aria-label="Slika ni na voljo"
+        aria-label={t('noImage')}
         className="grid h-full place-items-center text-forest"
       >
         <ImageOff size={32} />
@@ -17,13 +19,14 @@ function ProductImage({ image, alt }: Pick<Listing, 'image' | 'alt'>) {
   return (
     <img
       src={image}
-      alt={alt}
+      alt={t(alt)}
       onError={() => setFailed(true)}
       className="h-full w-full object-contain"
     />
   );
 }
 export function ProductGallery({ listing }: { listing: Listing }) {
+  const { t } = useTranslation();
   const images = [listing, ...(listing.additionalImages ?? [])];
   const [index, setIndex] = useState(0);
   const multiple = images.length > 1;
@@ -32,7 +35,7 @@ export function ProductGallery({ listing }: { listing: Listing }) {
   }
   return (
     <section
-      aria-label="Galerija izdelka"
+      aria-label={t('gallery')}
       onKeyDown={(e) => {
         if (!multiple || e.altKey || e.ctrlKey || e.metaKey) return;
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -46,12 +49,12 @@ export function ProductGallery({ listing }: { listing: Listing }) {
         {multiple && (
           <>
             <div className="absolute inset-y-0 left-2 flex items-center sm:left-4">
-              <IconButton aria-label="Prejšnja slika" onClick={() => step(-1)}>
+              <IconButton aria-label={t('prevImage')} onClick={() => step(-1)}>
                 <ChevronLeft />
               </IconButton>
             </div>
             <div className="absolute inset-y-0 right-2 flex items-center sm:right-4">
-              <IconButton aria-label="Naslednja slika" onClick={() => step(1)}>
+              <IconButton aria-label={t('nextImage')} onClick={() => step(1)}>
                 <ChevronRight />
               </IconButton>
             </div>
@@ -59,7 +62,9 @@ export function ProductGallery({ listing }: { listing: Listing }) {
               role="status"
               className="absolute bottom-3 left-4 rounded-full bg-white px-3 py-1 text-xs font-semibold"
             >
-              <span className="sr-only">{images[index].alt}, slika </span>
+              <span className="sr-only">
+                {t(images[index].alt)}, {t('image')}{' '}
+              </span>
               {index + 1} / {images.length}
             </span>
           </>
@@ -70,7 +75,7 @@ export function ProductGallery({ listing }: { listing: Listing }) {
           {images.map((image, i) => (
             <button
               type="button"
-              aria-label={'Prikaži sliko ' + (i + 1) + ': ' + image.alt}
+              aria-label={t('showImage', { index: i + 1, alt: t(image.alt) })}
               aria-pressed={i === index}
               key={image.image}
               onClick={() => setIndex(i)}

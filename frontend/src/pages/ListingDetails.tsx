@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { categoryKey } from '../mocks/marketplace';
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
@@ -15,12 +17,14 @@ import { listings } from '../mocks/marketplace';
 import { findListing, relatedListings } from '../services/listingDetails';
 import { euros } from '../services/price';
 
-const dateFormat = new Intl.DateTimeFormat('sl-SI', {
-  dateStyle: 'long',
-  timeZone: 'Europe/Ljubljana',
-});
+const dateFormat = (language: string) =>
+  new Intl.DateTimeFormat(language, {
+    dateStyle: 'long',
+    timeZone: 'Europe/Ljubljana',
+  });
 
 function SellerPanel({ seller }: { seller: string }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
     <section className="mt-7 rounded-2xl border border-line bg-white p-5 sm:p-6">
@@ -30,7 +34,7 @@ function SellerPanel({ seller }: { seller: string }) {
         </span>
         <div>
           <h2 className="font-sans text-sm font-medium tracking-normal text-muted">
-            Prodajalec
+            {t('seller')}
           </h2>
           <p className="font-bold">{seller}</p>
         </div>
@@ -42,7 +46,7 @@ function SellerPanel({ seller }: { seller: string }) {
           onClick={() => setOpen(!open)}
         >
           <Phone size={18} />
-          {open ? 'Skrij obvestilo' : 'Prikaži kontakt'}
+          {open ? t('hide') : t('contact')}
         </Button>
       </div>
       <div
@@ -52,19 +56,20 @@ function SellerPanel({ seller }: { seller: string }) {
       >
         <p className="flex items-start gap-2 leading-relaxed">
           <LockKeyhole className="mt-0.5 shrink-0" size={18} />
-          Za ogled telefonske številke prodajalca se moraš prijaviti.
+          {t('loginMessage')}
         </p>
         <Link
           to="/prijava"
           className="mt-1 inline-flex min-h-11 items-center font-bold underline underline-offset-4"
         >
-          Prijavi se
+          {t('signIn')}
         </Link>
       </div>
     </section>
   );
 }
 export function ListingDetails() {
+  const { t, i18n } = useTranslation();
   const { id } = useParams();
   const { state } = useLocation();
   const back = '/oglasi' + (state?.listingSearch ?? '');
@@ -72,9 +77,9 @@ export function ListingDetails() {
   if (!listing)
     return (
       <EmptyState>
-        <h1 className="text-3xl">Oglasa ni mogoče najti.</h1>
-        <p>Oglas ne obstaja ali pa je bil odstranjen.</p>
-        <Button to={back}>Nazaj na oglase</Button>
+        <h1 className="text-3xl">{t('listingMissing')}</h1>
+        <p>{t('removed')}</p>
+        <Button to={back}>{t('backListings')}</Button>
       </EmptyState>
     );
   const related = relatedListings(listings, listing);
@@ -82,15 +87,15 @@ export function ListingDetails() {
     <div className="pt-6 text-forest">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 text-sm">
         <nav
-          aria-label="Pot do oglasa"
+          aria-label={t('listingPath')}
           className="flex flex-wrap items-center gap-x-2 text-muted"
         >
           <Link className="py-3 hover:underline" to="/">
-            Domov
+            {t('home')}
           </Link>
           <span aria-hidden>/</span>
           <Link className="py-3 hover:underline" to={back}>
-            Oglasi
+            {t('listings')}
           </Link>
           <span aria-hidden>/</span>
           <Link
@@ -99,7 +104,7 @@ export function ListingDetails() {
               '/oglasi?' + new URLSearchParams({ kategorija: listing.category })
             }
           >
-            {listing.category}
+            {t(categoryKey(listing.category))}
           </Link>
         </nav>
         <Link
@@ -107,7 +112,7 @@ export function ListingDetails() {
           to={back}
         >
           <ArrowLeft size={17} />
-          Nazaj na oglase
+          {t('backListings')}
         </Link>
       </div>
       <article
@@ -117,10 +122,10 @@ export function ListingDetails() {
         <ProductGallery listing={listing} />
         <div>
           <div className="flex items-center justify-between gap-3">
-            <Badge>{listing.category}</Badge>
+            <Badge>{t(categoryKey(listing.category))}</Badge>
             <Link
               to="/prijava"
-              aria-label="Prijavi se za dodajanje med priljubljene"
+              aria-label={t('favoriteLogin')}
               className="grid size-12 shrink-0 place-items-center rounded-full border border-line bg-white hover:bg-sage"
             >
               <Heart size={22} />
@@ -130,17 +135,17 @@ export function ListingDetails() {
             {listing.title}
           </h1>
           <p className="mt-4 text-3xl font-bold">
-            {euros.format(listing.price)}
+            {euros(i18n.language).format(listing.price)}
           </p>
           <p className="mt-4 flex items-center gap-2 text-sm text-muted">
             <CalendarDays size={16} />
-            Objavljeno{' '}
+            {t('published')}{' '}
             <time dateTime={listing.createdAt}>
-              {dateFormat.format(new Date(listing.createdAt))}
+              {dateFormat(i18n.language).format(new Date(listing.createdAt))}
             </time>
           </p>
           <section className="mt-6 border-t border-line pt-5">
-            <h2 className="text-xl">Opis oglasa</h2>
+            <h2 className="text-xl">{t('description')}</h2>
             <p className="mt-2 whitespace-pre-line leading-relaxed text-ink">
               {listing.description}
             </p>
@@ -150,7 +155,7 @@ export function ListingDetails() {
       </article>
       {related.length > 0 && (
         <section className="mt-14 border-t border-line pt-10">
-          <SectionHeading>Podobni oglasi.</SectionHeading>
+          <SectionHeading>{t('similar')}</SectionHeading>
           <div className="grid auto-rows-fr gap-4 min-[440px]:grid-cols-2 md:grid-cols-3 lg:gap-6">
             {related.map((item) => (
               <ListingCard key={item.id} listing={item} alignPrice />

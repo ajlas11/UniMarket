@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { categoryKey } from '../../mocks/marketplace';
 import { useId, useState } from 'react';
 import { categories } from '../../mocks/marketplace';
 import { priceError, type Filters } from '../../services/marketplace';
@@ -8,6 +10,7 @@ type Props = {
   clear: () => void;
 };
 export function MarketplaceFilters({ value, apply, clear }: Props) {
+  const { t } = useTranslation();
   const [error, setError] = useState('');
   const id = useId();
   return (
@@ -29,7 +32,7 @@ export function MarketplaceFilters({ value, apply, clear }: Props) {
       }}
     >
       <fieldset>
-        <legend className="mb-2 font-bold">Kategorija</legend>
+        <legend className="mb-2 font-bold">{t('category')}</legend>
         {['', ...categories.map((c) => c.label)].map((label) => (
           <label
             key={label}
@@ -42,7 +45,7 @@ export function MarketplaceFilters({ value, apply, clear }: Props) {
               value={label}
               defaultChecked={label === value.kategorija}
             />
-            {label || 'Vse kategorije'}
+            {label ? t(categoryKey(label)) : t('allCategories')}
           </label>
         ))}
       </fieldset>
@@ -50,7 +53,7 @@ export function MarketplaceFilters({ value, apply, clear }: Props) {
         <div className="grid grid-cols-2 gap-3">
           {(['min', 'max'] as const).map((key) => (
             <label key={key} className="font-semibold">
-              {key === 'min' ? 'Cena od (€)' : 'Cena do (€)'}
+              {key === 'min' ? t('minPrice') : t('maxPrice')}
               <Input
                 name={key}
                 inputMode="decimal"
@@ -65,18 +68,18 @@ export function MarketplaceFilters({ value, apply, clear }: Props) {
         </div>
         {error && (
           <p id={id} role="alert" className="mt-2 text-error">
-            {error}
+            {t(error)}
           </p>
         )}
       </div>
       <div className="grid gap-1">
-        <Button type="submit">Uporabi filtre</Button>
+        <Button type="submit">{t('apply')}</Button>
         <button
           type="button"
           className="min-h-11 font-semibold text-forest hover:underline"
           onClick={clear}
         >
-          Počisti filtre
+          {t('clear')}
         </button>
       </div>
     </form>

@@ -1,9 +1,10 @@
+import i18n from '../i18n.ts';
 import type { Listing } from '../types/marketplace';
 export const sorts = {
-  newest: 'Najnovejši',
-  oldest: 'Najstarejši',
-  asc: 'Cena: od najnižje',
-  desc: 'Cena: od najvišje',
+  newest: 'newest',
+  oldest: 'oldest',
+  asc: 'asc',
+  desc: 'desc',
 };
 export type Filters = { kategorija: string; min: string; max: string };
 export type Criteria = Filters & { q: string; sort: string; page: string };
@@ -12,8 +13,7 @@ export const normalize = (text: string) =>
   text.normalize('NFC').trim().replace(/\s+/gu, ' ');
 const lower = (text: string) => normalize(text).toLocaleLowerCase('sl-SI');
 export function priceError({ min, max }: Filters) {
-  if ([min, max].some((value) => Number(value) < 0))
-    return 'Cena ne sme biti negativna.';
+  if ([min, max].some((value) => Number(value) < 0)) return 'negative';
   if (
     [min, max].some(
       (value) =>
@@ -21,9 +21,8 @@ export function priceError({ min, max }: Filters) {
         (!/^\d+([.]\d{1,2})?$/.test(value) || !Number.isFinite(Number(value))),
     )
   )
-    return 'Vnesi veljavno ceno z največ dvema decimalkama.';
-  if (min && max && Number(min) > Number(max))
-    return 'Najnižja cena ne sme presegati najvišje.';
+    return 'invalidPrice';
+  if (min && max && Number(min) > Number(max)) return 'range';
   return '';
 }
 export function readCriteria(
@@ -76,16 +75,5 @@ export function browse(items: Listing[], criteria: Criteria) {
   };
 }
 export function resultCount(total: number) {
-  const n = total % 100;
-  return (
-    total +
-    ' ' +
-    (n === 1
-      ? 'oglas'
-      : n === 2
-        ? 'oglasa'
-        : n === 3 || n === 4
-          ? 'oglasi'
-          : 'oglasov')
-  );
+  return i18n.t('count', { count: total });
 }

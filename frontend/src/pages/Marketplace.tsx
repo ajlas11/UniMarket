@@ -1,3 +1,6 @@
+import { useTranslation } from 'react-i18next';
+import { categoryKey } from '../mocks/marketplace';
+import { euros } from '../services/price';
 import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Search, X, SlidersHorizontal } from 'lucide-react';
@@ -19,6 +22,7 @@ function SearchBar({
   query: string;
   submit: (value: string) => void;
 }) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState(query);
   return (
     <form
@@ -31,16 +35,16 @@ function SearchBar({
     >
       <Search aria-hidden className="hidden text-forest sm:block" />
       <Input
-        aria-label="Iskanje oglasov"
+        aria-label={t('searchListings')}
         className="flex-1 border-none"
-        placeholder="Kaj iščeš?"
+        placeholder={t('query')}
         name="q"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
       />
       {(draft || query) && (
         <IconButton
-          aria-label="Počisti iskanje"
+          aria-label={t('clearSearch')}
           onClick={() => {
             setDraft('');
             submit('');
@@ -49,20 +53,29 @@ function SearchBar({
           <X size={18} />
         </IconButton>
       )}
-      <Button type="submit">Poišči</Button>
+      <Button type="submit">{t('search')}</Button>
     </form>
   );
 }
 export function Marketplace() {
+  const { t, i18n } = useTranslation();
   const { key } = useLocation();
   const { criteria, results, update, clear } = useMarketplaceFilters();
   const dialog = useRef<HTMLDialogElement>(null);
   const [revision, reset] = useState(0);
   const chips = {
     q: criteria.q,
-    kategorija: criteria.kategorija,
-    min: criteria.min && 'Od ' + criteria.min.replace('.', ',') + ' €',
-    max: criteria.max && 'Do ' + criteria.max.replace('.', ',') + ' €',
+    kategorija: criteria.kategorija && t(categoryKey(criteria.kategorija)),
+    min:
+      criteria.min &&
+      t('fromPrice', {
+        price: euros(i18n.language).format(Number(criteria.min)),
+      }),
+    max:
+      criteria.max &&
+      t('toPrice', {
+        price: euros(i18n.language).format(Number(criteria.max)),
+      }),
   };
   const active = Object.entries(chips).filter(([, label]) => label);
   const count = active.filter(([name]) => name !== 'q').length;
@@ -83,29 +96,27 @@ export function Marketplace() {
   return (
     <div className="pt-7 text-forest">
       <nav
-        aria-label="Pot do strani"
+        aria-label={t('path')}
         className="mb-5 flex gap-3 text-sm text-muted"
       >
         <Link to="/" className="hover:underline">
-          Domov
+          {t('home')}
         </Link>
         <span aria-hidden>/</span>
-        <span aria-current="page">Oglasi</span>
+        <span aria-current="page">{t('listings')}</span>
       </nav>
-      <h1 className="text-4xl sm:text-5xl">Razišči tržnico.</h1>
-      <p className="mt-3 text-muted">
-        Odkrij stvari, ki iščejo novega lastnika.
-      </p>
+      <h1 className="text-4xl sm:text-5xl">{t('market')}</h1>
+      <p className="mt-3 text-muted">{t('subtitle')}</p>
       <SearchBar key={key} query={criteria.q} submit={(q) => update({ q })} />
       <div className="grid items-start gap-7 lg:grid-cols-[17rem_minmax(0,1fr)] xl:gap-10">
         <aside className="hidden rounded-2xl border border-line bg-white p-5 lg:block">
           <h2 className="mb-4 flex items-center gap-2 text-xl">
             <SlidersHorizontal size={19} />
-            Filtri
+            {t('filters')}
           </h2>
           {form}
         </aside>
-        <section className="min-w-0" aria-label="Rezultati">
+        <section className="min-w-0" aria-label={t('results')}>
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <h2 role="status" className="w-full text-xl sm:w-auto">
               {resultCount(results.total)}
@@ -116,17 +127,17 @@ export function Marketplace() {
               onClick={() => dialog.current?.showModal()}
             >
               <SlidersHorizontal size={18} />
-              Filtri ({count})
+              {t('filters')} ({count})
             </button>
             <select
-              aria-label="Razvrsti oglase"
+              aria-label={t('sort')}
               value={criteria.sort}
               onChange={(e) => update({ sort: e.target.value })}
               className="min-h-12 rounded-xl border border-line bg-white px-3 text-sm font-semibold"
             >
               {Object.entries(sorts).map(([value, label]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {t(label)}
                 </option>
               ))}
             </select>
@@ -137,7 +148,7 @@ export function Marketplace() {
                 <button
                   key={name}
                   onClick={() => update({ [name]: '' })}
-                  aria-label={'Odstrani: ' + label}
+                  aria-label={t('remove', { label })}
                   className="flex min-h-11 max-w-full items-center gap-2 rounded-full bg-sage px-4 text-sm hover:bg-apricot"
                 >
                   <span className="truncate">{label}</span>
@@ -161,10 +172,10 @@ export function Marketplace() {
       >
         <div className="mb-3 flex items-center justify-between">
           <h2 id="filters-title" className="text-xl">
-            Filtri
+            {t('filters')}
           </h2>
           <IconButton
-            aria-label="Zapri filtre"
+            aria-label={t('closeFilters')}
             onClick={() => dialog.current?.close()}
           >
             <X />

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { ComponentProps, ReactNode } from 'react';
 import { LoaderCircle, Search, SearchX } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -48,6 +49,7 @@ export function Input({ className = '', ...props }: ComponentProps<'input'>) {
   );
 }
 export function SearchInput() {
+  const { t } = useTranslation();
   return (
     <form
       action="/oglasi"
@@ -58,11 +60,11 @@ export function SearchInput() {
       <Input
         type="search"
         name="q"
-        aria-label="Išči po oglasih"
-        placeholder="Kaj potrebuješ za študij?"
+        aria-label={t('searchLabel')}
+        placeholder={t('study')}
         className="flex-1 border-none text-sm sm:text-lg"
       />
-      <Button type="submit">Poišči</Button>
+      <Button type="submit">{t('search')}</Button>
     </form>
   );
 }
@@ -85,10 +87,11 @@ export function Container({ children }: Content) {
   return <div className="mx-auto w-[92%] max-w-7xl">{children}</div>;
 }
 export function LoadingSpinner() {
+  const { t } = useTranslation();
   return (
     <span role="status">
       <LoaderCircle className="motion-safe:animate-spin" />
-      <span className="sr-only">Nalaganje …</span>
+      <span className="sr-only">{t('loading')}</span>
     </span>
   );
 }

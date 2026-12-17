@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Route, Routes, useSearchParams } from 'react-router-dom';
 import { MainLayout } from './layouts/MainLayout';
 import { Home } from './pages/Home';
@@ -6,27 +7,33 @@ import { Welcome } from './pages/Welcome';
 import { Badge, Button, EmptyState } from './components/ui';
 import { ListingDetails } from './pages/ListingDetails';
 const pages = {
-  prijava: 'Prijava',
-  priljubljeni: 'Priljubljeni',
-  objavi: 'Objavi oglas',
-  'o-nas': 'O nas',
-  pomoc: 'Pomoč',
-  pogoji: 'Pogoji uporabe',
-  zasebnost: 'Zasebnost',
+  prijava: 'login',
+  priljubljeni: 'favorites',
+  objavi: 'post',
+  'o-nas': 'about',
+  pomoc: 'help',
+  pogoji: 'terms',
+  zasebnost: 'privacy',
 };
 function Placeholder({ title }: { title: string }) {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const query = params.get('q') || params.get('kategorija');
   return (
     <EmptyState>
-      <Badge>V pripravi</Badge>
-      <h1 className="text-3xl">{title}</h1>
-      {query && <p className="max-w-full break-all">Izbrano: {query}</p>}
-      <Button to="/">Nazaj na začetno stran</Button>
+      <Badge>{t('soon')}</Badge>
+      <h1 className="text-3xl">{t(title)}</h1>
+      {query && (
+        <p className="max-w-full break-all">
+          {t('selected')} {query}
+        </p>
+      )}
+      <Button to="/">{t('backHome')}</Button>
     </EmptyState>
   );
 }
 export function App() {
+  const { t } = useTranslation();
   return (
     <Routes>
       <Route path="/status" element={<Welcome />} />
@@ -45,8 +52,8 @@ export function App() {
           path="*"
           element={
             <EmptyState>
-              <h1>Strani ni mogoče najti.</h1>
-              <Button to="/">Na začetno stran</Button>
+              <h1>{t('notFound')}</h1>
+              <Button to="/">{t('goHome')}</Button>
             </EmptyState>
           }
         />
