@@ -1,10 +1,93 @@
 generator client {
   provider = "prisma-client"
-  output = "../src/generated/prisma"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
 }
 
-// Add models after team approval.
+// PROPOSAL for team review (see docs/database.md, "Proposed schema").
+// No migration is generated until the team approves these models.
+
+enum ListingCondition {
+  NEW
+  USED
+}
+
+enum ListingStatus {
+  ACTIVE
+  SOLD
+}
+
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  email           String     @unique
+  name            String
+  // Shown only to signed-in users who contact the seller.
+  phone           String?
+  // bcrypt hash; null for accounts that only sign in with Google.
+  passwordHash    String?
+  googleId        String?    @unique
+  emailVerifiedAt DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  listings        Listing[]
+  favorites       Favorite[]
+}
+
+model Category {
+  id       Int       @id @default(autoincrement())
+  // Stable key used by the frontend for translations, e.g. "books".
+  slug     String    @unique
+  name     String
+  listings Listing[]
+}
+
+model Listing {
+  id          String           @id @default(uuid()) @db.Uuid
+  title       String           @db.VarChar(120)
+  description String
+  // Price in euro cents, e.g. 12.50 EUR is stored as 1250.
+  priceCents  Int
+  condition   ListingCondition
+  status      ListingStatus    @default(ACTIVE)
+  location    String           @db.VarChar(120)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  sellerId    String           @db.Uuid
+  seller      User             @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  categoryId  Int
+  category    Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images      ListingImage[]
+  favorites   Favorite[]
+
+  @@index([sellerId])
+  @@index([categoryId])
+  @@index([status, createdAt])
+  @@index([priceCents])
+}
+
+model ListingImage {
+  id        Int     @id @default(autoincrement())
+  // Path relative to backend/uploads; never the image bytes.
+  path      String
+  alt       String  @default("")
+  // 0 is the cover image shown on listing cards.
+  position  Int
+  listingId String  @db.Uuid
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, position])
+}
+
+model Favorite {
+  userId    String   @db.Uuid
+  listingId String   @db.Uuid
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([userId, listingId])
+  @@index([listingId])
+}

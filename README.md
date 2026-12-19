@@ -1,6 +1,6 @@
 # UniMarket
 
-UniMarket is a student marketplace for the Faculty of Computer and Information Science, University of Ljubljana (UL FRI), developed for the TPO course. This starter connects a Slovenian welcome page to a REST health endpoint. The team will approve the data model before business development.
+UniMarket is a student marketplace for the Faculty of Computer and Information Science, University of Ljubljana (UL FRI), developed for the TPO course. The homepage uses local mock listings. The status page connects to a REST health endpoint. The team will approve the data model before business development.
 
 ## Stack and prerequisites
 
@@ -27,7 +27,7 @@ npm run dev
 
 On Windows use Git Bash or manually copy each example to a sibling file named `.env`. Keep existing local settings. npm installs both workspaces with a shared lockfile. Use `npm ci` for a clean install from that lockfile.
 
-Open [UniMarket](http://localhost:5173) and look for “Povezava s strežnikom je vzpostavljena.” Refresh if the API was still starting. [API health](http://localhost:3000/api/health) checks Express. Check the database separately using [database instructions](docs/database.md).
+Open [UniMarket](http://localhost:5173) for the marketplace preview. Visit [connection status](http://localhost:5173/status) and look for “Povezava s strežnikom je vzpostavljena.” Refresh if the API was still starting. [API health](http://localhost:3000/api/health) checks Express. Check the database separately using [database instructions](docs/database.md).
 
 ## Local configuration
 

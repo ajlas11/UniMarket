@@ -1,6 +1,6 @@
 # Architecture and scope
 
-The browser loads the React app from Vite. BrowserRouter maps / to Welcome, which uses the shared API client to request health on mount. Express applies CORS and JSON parsing before dispatching routes. Error handlers come last. Keep app creation independent of the listening socket so tests can choose a port.
+The browser loads the React app from Vite. BrowserRouter maps / to Home in MainLayout (see [design system](design-system.md)) and /status to Welcome, which uses the shared API client to request health on mount. Express applies CORS and JSON parsing before dispatching routes. Error handlers come last. Keep app creation independent of the listening socket so tests can choose a port.
 
 For future modules, route handlers should delegate HTTP work to controllers and business logic to services. Services will use Prisma for PostgreSQL access. The current health route has no database dependency.
 
