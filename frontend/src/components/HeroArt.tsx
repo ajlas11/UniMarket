@@ -1,10 +1,12 @@
+import { useTranslation } from 'react-i18next';
 export function HeroArt() {
+  const { t } = useTranslation();
   return (
     <svg
       viewBox="0 0 580 440"
       className="mx-auto w-full max-w-[580px]"
       role="img"
-      aria-label="Platnen nahrbtnik, učbeniki in slušalke v toplih barvah"
+      aria-label={t('heroArt')}
     >
       <defs>
         <path
