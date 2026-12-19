@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs><pattern id="mesh" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2" fill="#284640"/></pattern></defs>
+  <g transform="rotate(22 120 120)">
+    <rect x="36" y="11" width="168" height="218" rx="84" fill="#867768"/>
+    <rect x="36" y="8" width="168" height="211" rx="84" fill="#ead7bd"/>
+    <rect x="44" y="16" width="152" height="195" rx="76" stroke="#bba890" stroke-width="2" stroke-dasharray="4 4" fill="#fff2dc"/>
+    <rect x="69" y="43" width="102" height="148" rx="51" fill="#c6a886"/>
+    <rect x="73" y="49" width="94" height="138" rx="47" fill="#52665d"/>
+    <rect x="73" y="49" width="94" height="138" rx="47" fill="url(#mesh)"/>
+  </g>
+</svg>
