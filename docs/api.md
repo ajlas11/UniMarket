@@ -74,7 +74,7 @@ The server does not enforce a two-decimal price limit or validate filter ranges.
 
 ## Proposed marketplace API
 
-**Draft for review.** The rest of this document describes proposals and open decisions. Where paths overlap, the implemented section above describes current behavior. The proposed shapes follow the proposed Prisma models in [database.md](database.md) and frontend mock services.
+**Draft for review.** The rest of this document describes proposals and open decisions. Where paths overlap, the implemented section above describes current behavior. These draft shapes reflect the original API proposal and frontend mock services. The [database schema](database.md) keeps integer user IDs, separate names and UUID listing IDs. The current listings router still uses numeric in-memory IDs.
 
 ### Conventions
 
@@ -196,7 +196,7 @@ User object (only ever returned to that user):
 ## Pending team decisions
 
 - Choose between Bearer JWTs and HttpOnly sessions, including logout, CORS and the registration response.
-- Agree on verification and recovery requirements, numeric versus UUID identifiers, separate names versus `name`, and phone visibility.
+- Agree on verification and recovery requirements, the public representation of integer user IDs and separate names, and phone visibility.
 - Agree on the transition from public in-memory listings to persistent listings with ownership checks, category objects, price conversion and paginated responses.
 
 ## Out-of-scope functionality
