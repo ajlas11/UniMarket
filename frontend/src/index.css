@@ -41,3 +41,19 @@
     @apply transition-colors motion-reduce:transition-none;
   }
 }
+body:has(dialog:modal) {
+  overflow: hidden;
+}
+.panel {
+  @apply mx-auto mt-8 grid gap-5 rounded-3xl border border-line bg-white p-5 text-forest sm:p-8;
+  overflow-wrap: anywhere;
+}
+.panel h1 {
+  @apply text-3xl;
+}
+.panel label {
+  @apply grid min-w-0 gap-2 text-sm font-semibold;
+}
+.panel [role='alert'] {
+  @apply text-error;
+}

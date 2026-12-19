@@ -1,65 +1,91 @@
+import { useShopping } from '../hooks/useShopping';
+import { ShoppingCart } from 'lucide-react';
+import { useUser } from '../hooks/useUser';
+import { useTranslation } from 'react-i18next';
+import { LanguageSelector } from '../components/LanguageSelector';
 import { useState, useRef, useEffect } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { Heart, Menu, X, Plus } from 'lucide-react';
 import { Logo } from '../components/Logo';
 import { Button, Container, IconButton } from '../components/ui';
 function Navbar() {
+  const { t } = useTranslation();
+  const user = useUser();
+  const { cart } = useShopping();
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   return (
     <header className="border-b border-line bg-surface">
       <Container>
         <nav
-          aria-label="Glavna navigacija"
+          aria-label={t('nav')}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
               setOpen(false);
               toggle.current?.focus();
             }
           }}
-          className="flex min-h-20 flex-wrap items-center justify-between gap-3 py-3 text-sm font-semibold text-forest"
+          className="flex min-h-20 flex-wrap items-center justify-between gap-1 sm:gap-3 py-3 text-sm font-semibold text-forest"
         >
           <Link to="/" className="flex">
-            <Logo />
+            <span className="hidden min-[440px]:block">
+              <Logo />
+            </span>
+            <span className="min-[440px]:hidden">
+              <Logo variant="icon" />
+            </span>
           </Link>
-          <div className="md:hidden">
-            <IconButton
-              ref={toggle}
-              aria-label={open ? 'Zapri meni' : 'Odpri meni'}
-              aria-expanded={open}
-              aria-controls="navigation"
-              onClick={() => setOpen(!open)}
+          <div className="ml-auto flex items-center gap-1 lg:order-last">
+            <Link
+              to="/kosarica"
+              aria-label={t('cart') + ' (' + cart.length + ')'}
+              className="relative grid size-11 place-items-center rounded-full hover:bg-sage"
             >
-              {open ? <X /> : <Menu />}
-            </IconButton>
+              <ShoppingCart size={21} />
+              <span className="absolute right-0 top-0 rounded-full bg-apricot px-1.5 text-xs font-bold text-pine">
+                {cart.length}
+              </span>
+            </Link>
+            <LanguageSelector />
+            <div className="lg:hidden">
+              <IconButton
+                ref={toggle}
+                aria-label={open ? t('closeMenu') : t('openMenu')}
+                aria-expanded={open}
+                aria-controls="navigation"
+                onClick={() => setOpen(!open)}
+              >
+                {open ? <X /> : <Menu />}
+              </IconButton>
+            </div>
           </div>
           <div
             id="navigation"
-            className={`${open ? 'flex' : 'hidden'} w-full flex-col gap-2 md:flex md:w-auto md:flex-1 md:flex-row md:items-center md:gap-6 lg:gap-9`}
+            className={`${open ? 'flex' : 'hidden'} w-full flex-col gap-2 lg:flex lg:w-auto lg:flex-1 lg:flex-row lg:items-center lg:gap-6 xl:gap-9`}
           >
             <Link
-              className="flex min-h-11 items-center hover:underline md:mr-auto lg:ml-8"
+              className="flex min-h-11 items-center hover:underline lg:mr-auto xl:ml-8"
               to="/oglasi"
             >
-              Razišči oglase
+              {t('browse')}
             </Link>
             <Link
               to="/priljubljeni"
-              aria-label="Priljubljeni"
-              className="flex min-h-11 min-w-11 items-center gap-2 hover:underline md:justify-center md:hover:bg-sage md:rounded-full"
+              aria-label={t('favorites')}
+              className="flex min-h-11 min-w-11 items-center gap-2 hover:underline lg:justify-center lg:hover:bg-sage lg:rounded-full"
             >
               <Heart size={22} />
-              <span className="md:hidden">Priljubljeni</span>
+              <span className="lg:hidden">{t('favorites')}</span>
             </Link>
             <Link
               className="flex min-h-11 items-center hover:underline"
-              to="/prijava"
+              to={user ? '/profil' : '/prijava'}
             >
-              Prijava
+              {t(user ? 'profile' : 'login')}
             </Link>
             <Button to="/objavi">
               <Plus size={19} />
-              Objavi oglas
+              {t('post')}
             </Button>
           </div>
         </nav>
@@ -68,6 +94,7 @@ function Navbar() {
   );
 }
 function Footer() {
+  const { t } = useTranslation();
   return (
     <footer className="mt-16 bg-forest py-10 text-cream">
       <Container>
@@ -76,23 +103,20 @@ function Footer() {
             <Link to="/">
               <Logo tone="light" />
             </Link>
-            <p className="mt-2 text-sm">
-              Študentska tržnica za nakup in prodajo rabljenih stvari.
-            </p>
+            <p className="mt-2 text-sm">{t('tagline')}</p>
           </div>
           <nav
-            aria-label="Noga"
+            aria-label={t('footer')}
             className="flex flex-wrap gap-x-6 text-sm font-medium [&_a]:py-3 [&_a:hover]:underline"
           >
-            <Link to="/o-nas">O nas</Link>
-            <Link to="/pomoc">Pomoč</Link>
-            <Link to="/pogoji">Pogoji uporabe</Link>
-            <Link to="/zasebnost">Zasebnost</Link>
+            <Link to="/o-nas">{t('about')}</Link>
+            <Link to="/pomoc">{t('help')}</Link>
+            <Link to="/pogoji">{t('terms')}</Link>
+            <Link to="/zasebnost">{t('privacy')}</Link>
           </nav>
         </div>
         <p className="mt-8 border-t border-white/20 pt-6 text-xs">
-          © {new Date().getFullYear()} UniMarket · Študentski projekt pri
-          predmetu TPO na UL FRI
+          © {new Date().getFullYear()} UniMarket · {t('credit')}
         </p>
       </Container>
     </footer>
@@ -101,8 +125,10 @@ function Footer() {
 export function MainLayout() {
   const location = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [location.key]);
+    if (location.hash === '#history')
+      document.getElementById('history')?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [location.key, location.hash]);
   return (
     <>
       <Navbar key={location.key} />

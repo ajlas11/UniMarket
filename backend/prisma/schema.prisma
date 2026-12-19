@@ -7,4 +7,12 @@ datasource db {
   provider = "postgresql"
 }
 
-// Add models after team approval.
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
