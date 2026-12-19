@@ -1,6 +1,7 @@
+import { useTranslation } from 'react-i18next';
 import type { ComponentProps, ReactNode } from 'react';
 import { LoaderCircle, Search, SearchX } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 const styles = {
   primary: 'bg-forest text-white hover:bg-pine',
   accent: 'bg-apricot text-pine hover:bg-orange-200',
@@ -48,8 +49,19 @@ export function Input({ className = '', ...props }: ComponentProps<'input'>) {
   );
 }
 export function SearchInput() {
+  const navigate = useNavigate();
+  const { t } = useTranslation();
   return (
     <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        navigate(
+          '/oglasi?' +
+            new URLSearchParams({
+              q: String(new FormData(e.currentTarget).get('q')),
+            }),
+        );
+      }}
       action="/oglasi"
       role="search"
       className="flex items-center gap-1 rounded-2xl border border-line bg-surface p-2 shadow-sm sm:gap-3 sm:p-3 sm:pl-6"
@@ -58,15 +70,23 @@ export function SearchInput() {
       <Input
         type="search"
         name="q"
-        aria-label="Išči po oglasih"
-        placeholder="Kaj potrebuješ za študij?"
+        aria-label={t('searchLabel')}
+        placeholder={t('study')}
         className="flex-1 border-none text-sm sm:text-lg"
       />
-      <Button type="submit">Poišči</Button>
+      <Button type="submit">{t('search')}</Button>
     </form>
   );
 }
 type Content = { children: ReactNode };
+export function SoldBadge() {
+  const { t } = useTranslation();
+  return (
+    <span className="inline-flex rounded-full bg-forest px-3 py-1 text-sm font-bold text-white">
+      {t('sold')}
+    </span>
+  );
+}
 export function Badge({ children }: Content) {
   return (
     <span className="inline-block rounded-full bg-sage px-3 py-1 text-xs font-semibold text-forest">
@@ -85,10 +105,11 @@ export function Container({ children }: Content) {
   return <div className="mx-auto w-[92%] max-w-7xl">{children}</div>;
 }
 export function LoadingSpinner() {
+  const { t } = useTranslation();
   return (
     <span role="status">
       <LoaderCircle className="motion-safe:animate-spin" />
-      <span className="sr-only">Nalaganje …</span>
+      <span className="sr-only">{t('loading')}</span>
     </span>
   );
 }

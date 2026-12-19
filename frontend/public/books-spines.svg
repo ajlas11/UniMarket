@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <g transform="translate(31 39)">
+    <rect width="53" height="173" rx="6" fill="#bb5429"/>
+    <path d="M2 14H51 M2 22H51 M12 44H41 M12 54H41 M12 64H32 M2 151H51" stroke="#ffdda5" stroke-width="4"/>
+    <path d="M6 4V164" stroke="#ffffff" opacity=".14" stroke-width="6"/>
+  </g>
+  <g transform="translate(86 17)">
+    <rect width="53" height="195" rx="6" fill="#234943"/>
+    <path d="M2 14H51 M2 22H51 M12 44H41 M12 54H41 M12 64H32 M2 151H51" stroke="#ffdda5" stroke-width="4"/>
+    <path d="M6 4V164" stroke="#ffffff" opacity=".14" stroke-width="6"/>
+  </g>
+  <g transform="translate(141 29)">
+    <rect width="53" height="183" rx="6" fill="#be7a32"/>
+    <path d="M2 14H51 M2 22H51 M12 44H41 M12 54H41 M12 64H32 M2 151H51" stroke="#ffdda5" stroke-width="4"/>
+    <path d="M6 4V164" stroke="#ffffff" opacity=".14" stroke-width="6"/>
+  </g>
+</svg>

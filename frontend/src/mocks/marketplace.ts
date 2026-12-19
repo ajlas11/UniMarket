@@ -1,3 +1,4 @@
+import type { Listing } from '../types/marketplace';
 import {
   BookOpen,
   Laptop,
@@ -9,77 +10,353 @@ import {
   Shapes,
 } from 'lucide-react';
 export const categories = [
-  { label: 'Učbeniki in študijsko gradivo', icon: BookOpen, color: 'bg-sage' },
-  { label: 'Elektronika', icon: Laptop, color: 'bg-[#dfe8ef]' },
-  { label: 'Dom in bivanje', icon: Armchair, color: 'bg-[#f6e2cc]' },
-  { label: 'Oblačila', icon: Shirt, color: 'bg-[#ebe3ef]' },
-  { label: 'Šport', icon: Dumbbell, color: 'bg-[#e2ead2]' },
-  { label: 'Študijski pripomočki', icon: PencilRuler, color: 'bg-[#f3e8c8]' },
-  { label: 'Prosti čas', icon: Gamepad2, color: 'bg-[#f2ded7]' },
-  { label: 'Ostalo', icon: Shapes, color: 'bg-[#d7e9e5]' },
-];
-export type Listing = {
-  id: string;
-  title: string;
-  price: number;
-  category: string;
-  alt: string;
-};
-export const listings: Listing[] = [
   {
-    id: 'headphones',
-    title: 'Brezžične slušalke',
-    price: 55,
+    key: 'categories.books',
+    label: 'Učbeniki in študijsko gradivo',
+    icon: BookOpen,
+    color: 'bg-sage',
+  },
+  {
+    key: 'categories.electronics',
+    label: 'Elektronika',
+    icon: Laptop,
+    color: 'bg-[#dfe8ef]',
+  },
+  {
+    key: 'categories.living',
+    label: 'Dom in bivanje',
+    icon: Armchair,
+    color: 'bg-[#f6e2cc]',
+  },
+  {
+    key: 'categories.clothes',
+    label: 'Oblačila',
+    icon: Shirt,
+    color: 'bg-[#ebe3ef]',
+  },
+  {
+    key: 'categories.sport',
+    label: 'Šport',
+    icon: Dumbbell,
+    color: 'bg-[#e2ead2]',
+  },
+  {
+    key: 'categories.supplies',
+    label: 'Študijski pripomočki',
+    icon: PencilRuler,
+    color: 'bg-[#f3e8c8]',
+  },
+  {
+    key: 'categories.leisure',
+    label: 'Prosti čas',
+    icon: Gamepad2,
+    color: 'bg-[#f2ded7]',
+  },
+  {
+    key: 'categories.other',
+    label: 'Ostalo',
+    icon: Shapes,
+    color: 'bg-[#d7e9e5]',
+  },
+];
+export function categoryKey(label: string) {
+  return categories.find((item) => item.label === label)?.key ?? label;
+}
+const products = {
+  headphones: {
     category: categories[1].label,
-    alt: 'Kremne naglavne slušalke z oblazinjenimi ušesniki',
+    image: '/headphones.svg',
+    additionalImages: [
+      { image: '/headphones-side.svg', alt: 'alt.side' },
+      { image: '/headphones-pad.svg', alt: 'alt.pad' },
+    ],
+    alt: 'alt.headphones',
   },
-  {
-    id: 'books',
-    title: 'Komplet učbenikov za 1. letnik FRI',
-    price: 32,
+  books: {
     category: categories[0].label,
-    alt: 'Trije učbeniki s trdimi platnicami',
+    image: '/books.svg',
+    additionalImages: [{ image: '/books-spines.svg', alt: 'alt.spines' }],
+    alt: 'alt.books',
   },
-  {
-    id: 'bag',
-    title: 'Platnen nahrbtnik, 20 l',
-    price: 24,
+  bag: {
     category: categories[3].label,
-    alt: 'Peščen nahrbtnik z usnjenimi trakovi',
+    image: '/bag.svg',
+    alt: 'alt.bag',
   },
-  {
-    id: 'lamp',
-    title: 'Nastavljiva namizna svetilka',
-    price: 15,
+  lamp: {
     category: categories[2].label,
-    alt: 'Oranžna svetilka z gibljivim stojalom',
+    image: '/lamp.svg',
+    alt: 'alt.lamp',
   },
-  {
-    id: 'pencil',
-    title: 'Set treh tehničnih svinčnikov',
-    price: 7.5,
+  pencil: {
     category: categories[5].label,
-    alt: 'Trije barvni tehnični svinčniki',
+    image: '/pencil.svg',
+    alt: 'alt.pencil',
   },
-  {
-    id: 'ball',
-    title: 'Košarkarska žoga, velikost 7',
-    price: 12,
+  ball: {
     category: categories[4].label,
-    alt: 'Oranžna košarkarska žoga',
+    image: '/ball.svg',
+    alt: 'alt.ball',
   },
-  {
-    id: 'camera',
-    title: 'Analogni fotoaparat 35 mm',
-    price: 65,
+  camera: {
     category: categories[6].label,
-    alt: 'Črno-srebrn fotoaparat z velikim objektivom',
+    image: '/camera.svg',
+    alt: 'alt.camera',
   },
-  {
-    id: 'cup',
-    title: 'Keramična skodelica',
-    price: 5,
+  cup: {
     category: categories[7].label,
-    alt: 'Zelena skodelica z ročajem',
+    image: '/cup.svg',
+    alt: 'alt.cup',
   },
+};
+type Sample = [
+  product: keyof typeof products,
+  id: string,
+  title: string,
+  price: number,
+  description: string,
 ];
+const samples: Sample[] = [
+  [
+    'headphones',
+    'headphones',
+    'Brezžične slušalke',
+    55,
+    'Baterija zdrži do 30 ur poslušanja. Slušalke sem uporabljal predvsem v knjižnici. Blazinice so lepo ohranjene, na naglavnem traku je manjša praska. Priložim polnilni kabel.',
+  ],
+  [
+    'books',
+    'books',
+    'Komplet učbenikov za 1. letnik FRI',
+    32,
+    'Matematika, fizika in programiranje za bruce. V prvih dveh knjigah je nekaj opomb s svinčnikom. Cena velja za celoten komplet.',
+  ],
+  [
+    'bag',
+    'bag',
+    'Platnen nahrbtnik, 20 l',
+    24,
+    'Za predavanja in krajše izlete.',
+  ],
+  [
+    'lamp',
+    'lamp',
+    'Nastavljiva namizna svetilka',
+    15,
+    'Nastavljiv kot za večerno učenje.',
+  ],
+  [
+    'pencil',
+    'pencil',
+    'Set treh tehničnih svinčnikov',
+    7.5,
+    'Priložene so rezervne mine.',
+  ],
+  [
+    'ball',
+    'ball',
+    'Košarkarska žoga, velikost 7',
+    12,
+    'Primerna za igro na prostem.',
+  ],
+  [
+    'camera',
+    'camera',
+    'Analogni fotoaparat 35 mm',
+    65,
+    'Preizkušen s črno-belim filmom.',
+  ],
+  [
+    'cup',
+    'cup',
+    'Keramična skodelica',
+    5,
+    'Ročno poslikana, primerna za pomivalni stroj.',
+  ],
+  [
+    'books',
+    'books-2',
+    'Učbenik za matematiko',
+    14,
+    'Analiza z rešenimi nalogami za izpit.',
+  ],
+  [
+    'camera',
+    'camera-2',
+    'Fotoaparat za začetnike',
+    42,
+    'Priložena sta torbica in pas.',
+  ],
+  [
+    'cup',
+    'cup-2',
+    'Skodelici za kavo',
+    9,
+    'Par za jutranjo kavo v študentskem domu.',
+  ],
+  [
+    'headphones',
+    'headphones-2',
+    'Studijske slušalke',
+    89,
+    'Zaprt model za snemanje glasbe.',
+  ],
+  [
+    'lamp',
+    'lamp-2',
+    'Bralna svetilka LED',
+    11,
+    'Varčna lučka za nočno omarico.',
+  ],
+  [
+    'ball',
+    'ball-2',
+    'Žoga za ulično košarko',
+    8,
+    'Trpežna površina za asfalt.',
+  ],
+  [
+    'bag',
+    'bag-2',
+    'Nahrbtnik za prenosnik',
+    37,
+    'Oblazinjen predal za računalnik do 15 palcev.',
+  ],
+  [
+    'pencil',
+    'pencil-2',
+    'Svinčniki za risanje',
+    6,
+    'Različne trdote za skiciranje.',
+  ],
+  [
+    'books',
+    'books-3',
+    'Zbirka nalog iz fizike',
+    10,
+    'Vaje iz mehanike s postopki reševanja.',
+  ],
+  [
+    'headphones',
+    'headphones-3',
+    'Slušalke z mikrofonom',
+    25,
+    'Za spletne sestanke in predavanja.',
+  ],
+  [
+    'ball',
+    'ball-3',
+    'Dvoranska košarkarska žoga',
+    19,
+    'Velikost 6, uporabljena le na treningih.',
+  ],
+  [
+    'cup',
+    'cup-3',
+    'Ročno izdelan lonček',
+    13,
+    'Glazirana keramika iz lokalne delavnice.',
+  ],
+  [
+    'bag',
+    'bag-3',
+    'Manjši mestni nahrbtnik',
+    18,
+    'Lahek model s sprednjim žepom.',
+  ],
+  [
+    'lamp',
+    'lamp-3',
+    'Svetilka za pisalno mizo',
+    22,
+    'Kovinsko ohišje in nastavljiva višina.',
+  ],
+  [
+    'camera',
+    'camera-3',
+    'Retro fotoaparat na film',
+    75,
+    'Delujoča bliskavica in nov film.',
+  ],
+  [
+    'pencil',
+    'pencil-3',
+    'Tehnični svinčniki 0,5 mm',
+    4,
+    'Komplet z rezervnimi minami.',
+  ],
+  [
+    'cup',
+    'cup-4',
+    'Velika skodelica za čaj',
+    3,
+    'Prostornina 400 ml, brez poškodb.',
+  ],
+  [
+    'pencil',
+    'pencil-4',
+    'Pribor za tehnično risanje',
+    16,
+    'Svinčniki in ravnilo za načrtovanje.',
+  ],
+  [
+    'books',
+    'books-4',
+    'Osnove programiranja',
+    21,
+    'Učbenik z vajami v jeziku Python.',
+  ],
+  [
+    'lamp',
+    'lamp-4',
+    'Lučka za študentsko sobo',
+    9,
+    'Topla svetloba za večerno branje.',
+  ],
+  [
+    'headphones',
+    'headphones-4',
+    'Slušalke za potovanja',
+    110,
+    'Aktivno odpravljanje hrupa na avtobusu.',
+  ],
+  [
+    'bag',
+    'bag-4',
+    'Šolski nahrbtnik iz platna',
+    20,
+    'Prostoren model za učbenike in zvezke.',
+  ],
+  ['ball', 'ball-4', 'Žoga za trening košarke', 14, 'Priložena je tlačilka.'],
+  [
+    'camera',
+    'camera-4',
+    'Zrcalnorefleksni fotoaparat',
+    145,
+    'Objektiv 50 mm za portretno fotografijo.',
+  ],
+];
+const sellerAliases = [
+  'Zelena sova',
+  'Modri zmaj',
+  'Nočni bralec',
+  'Zlata lisica',
+  'Jutranja kava',
+  'Radovedni ris',
+  'Mali oblak',
+  'Tihi jež',
+  'Jesenski list',
+];
+export const listings: Listing[] = samples.map(
+  ([product, id, title, price, description], index) => ({
+    ...products[product],
+    location: ['Ljubljana', 'Maribor', 'Koper'][index % 3],
+    condition: index % 4 ? 'used' : 'newItem',
+    seller: sellerAliases[index % sellerAliases.length],
+    id,
+    title,
+    price,
+    description,
+    createdAt: new Date(Date.UTC(2026, 10, 30 - index)).toISOString(),
+  }),
+);
