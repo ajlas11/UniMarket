@@ -40,7 +40,6 @@ export function Account({ mode }: { mode: Mode }) {
   return (
     <section className="panel max-w-md">
       <h1>{t(mode)}</h1>
-      <p className="rounded-xl bg-sage p-3 text-sm">{t('demo')}</p>
       <form
         noValidate
         className="grid gap-4"
@@ -103,7 +102,7 @@ export function Account({ mode }: { mode: Mode }) {
       {mode === 'login' ? (
         <>
           <Button variant="accent" onClick={session.google}>
-            {t('google')}
+            {t('quickLogin')}
           </Button>
           <div className="flex flex-wrap justify-between gap-3 underline">
             <Link state={state} to="/registracija">

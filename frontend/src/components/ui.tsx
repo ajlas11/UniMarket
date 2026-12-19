@@ -79,6 +79,14 @@ export function SearchInput() {
   );
 }
 type Content = { children: ReactNode };
+export function SoldBadge() {
+  const { t } = useTranslation();
+  return (
+    <span className="inline-flex rounded-full bg-forest px-3 py-1 text-sm font-bold text-white">
+      {t('sold')}
+    </span>
+  );
+}
 export function Badge({ children }: Content) {
   return (
     <span className="inline-block rounded-full bg-sage px-3 py-1 text-xs font-semibold text-forest">

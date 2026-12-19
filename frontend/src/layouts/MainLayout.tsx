@@ -1,3 +1,5 @@
+import { useShopping } from '../hooks/useShopping';
+import { ShoppingCart } from 'lucide-react';
 import { useUser } from '../hooks/useUser';
 import { useTranslation } from 'react-i18next';
 import { LanguageSelector } from '../components/LanguageSelector';
@@ -9,6 +11,7 @@ import { Button, Container, IconButton } from '../components/ui';
 function Navbar() {
   const { t } = useTranslation();
   const user = useUser();
+  const { cart } = useShopping();
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   return (
@@ -25,9 +28,24 @@ function Navbar() {
           className="flex min-h-20 flex-wrap items-center justify-between gap-1 sm:gap-3 py-3 text-sm font-semibold text-forest"
         >
           <Link to="/" className="flex">
-            <Logo />
+            <span className="hidden min-[440px]:block">
+              <Logo />
+            </span>
+            <span className="min-[440px]:hidden">
+              <Logo variant="icon" />
+            </span>
           </Link>
           <div className="ml-auto flex items-center gap-1 lg:order-last">
+            <Link
+              to="/kosarica"
+              aria-label={t('cart') + ' (' + cart.length + ')'}
+              className="relative grid size-11 place-items-center rounded-full hover:bg-sage"
+            >
+              <ShoppingCart size={21} />
+              <span className="absolute right-0 top-0 rounded-full bg-apricot px-1.5 text-xs font-bold text-pine">
+                {cart.length}
+              </span>
+            </Link>
             <LanguageSelector />
             <div className="lg:hidden">
               <IconButton
@@ -107,8 +125,10 @@ function Footer() {
 export function MainLayout() {
   const location = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [location.key]);
+    if (location.hash === '#history')
+      document.getElementById('history')?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [location.key, location.hash]);
   return (
     <>
       <Navbar key={location.key} />

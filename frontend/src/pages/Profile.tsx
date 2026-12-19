@@ -1,3 +1,4 @@
+import { Orders } from './Shopping';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
@@ -53,7 +54,6 @@ export function Profile() {
             {t('logout')}
           </button>
         </div>
-        <p className="text-sm">{t('demo')}</p>
         <form
           className="grid gap-4 sm:grid-cols-2"
           onSubmit={(e) => {
@@ -134,6 +134,7 @@ export function Profile() {
           <EmptyState>{t('emptyMine')}</EmptyState>
         )}
       </section>
+      <Orders />
     </>
   );
 }

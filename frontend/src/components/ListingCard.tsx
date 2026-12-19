@@ -3,7 +3,7 @@ import { categoryKey } from '../mocks/marketplace';
 import { Favorite } from './Favorite';
 import { Link, useLocation } from 'react-router-dom';
 import type { Listing } from '../types/marketplace';
-import { Card } from './ui';
+import { Card, SoldBadge } from './ui';
 import { euros } from '../services/price';
 export function ListingCard({
   listing,
@@ -24,6 +24,11 @@ export function ListingCard({
           alignPrice ? 'flex h-full flex-col rounded-2xl' : 'block rounded-2xl'
         }
       >
+        {listing.sold && (
+          <span className="absolute left-2 top-3">
+            <SoldBadge />
+          </span>
+        )}
         <img
           loading="lazy"
           src={listing.image}
@@ -42,11 +47,9 @@ export function ListingCard({
             {listing.title}
           </h3>
           <strong className="mt-auto text-lg text-forest">
-            {listing.sold
-              ? t('sold')
-              : listing.price === 0
-                ? t('free')
-                : euros(i18n.language).format(listing.price)}
+            {listing.price === 0
+              ? t('free')
+              : euros(i18n.language).format(listing.price)}
           </strong>
         </div>
       </Link>

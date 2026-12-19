@@ -12,7 +12,7 @@ function publish(user?: User) {
 }
 let googleUser: User = {
   email: 'google-demo',
-  name: 'Demo',
+  name: 'Alex',
   phone: '',
   favorites: [],
 };

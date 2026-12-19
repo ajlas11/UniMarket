@@ -7,6 +7,10 @@ function update(next: Listing[]) {
   items = next;
   listeners.forEach((fn) => fn());
 }
+export function canPurchase(item: Listing) {
+  const buyer = session.snapshot();
+  return !item.sold && (!buyer || item.owner !== buyer.email);
+}
 export const catalog = {
   snapshot: () => items,
   subscribe(fn: () => void) {
@@ -30,13 +34,29 @@ export const catalog = {
     if (
       !user ||
       item.owner !== user.email ||
-      (existing && existing.owner !== user.email)
+      (existing &&
+        (existing.owner !== user.email || (existing.sold && !item.sold)))
     )
       return false;
     update(
       existing
         ? items.map((i) => (i === existing ? item : i))
         : [item, ...items],
+    );
+    return true;
+  },
+  purchase(reviewed: readonly Listing[]) {
+    const ids = new Set(reviewed.map((item) => item.id));
+    // Require the same immutable listing versions the buyer reviewed.
+    if (
+      !session.snapshot() ||
+      !ids.size ||
+      ids.size !== reviewed.length ||
+      reviewed.some((item) => !items.includes(item) || !canPurchase(item))
+    )
+      return false;
+    update(
+      items.map((item) => (ids.has(item.id) ? { ...item, sold: true } : item)),
     );
     return true;
   },

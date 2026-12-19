@@ -1,3 +1,4 @@
+import { PurchaseActions } from './Shopping';
 import { Favorite } from '../components/Favorite';
 import { session } from '../services/demo';
 import { useCatalog } from '../hooks/useCatalog';
@@ -15,7 +16,13 @@ import {
 } from 'lucide-react';
 import { ListingCard } from '../components/ListingCard';
 import { ProductGallery } from '../components/ProductGallery';
-import { Badge, Button, EmptyState, SectionHeading } from '../components/ui';
+import {
+  Badge,
+  SoldBadge,
+  Button,
+  EmptyState,
+  SectionHeading,
+} from '../components/ui';
 
 import {
   loadListing,
@@ -67,8 +74,7 @@ function SellerPanel({ seller, owner }: { seller: string; owner?: string }) {
       >
         {user ? (
           <p>
-            {t(owner ? 'phone' : 'samplePhone')} ·{' '}
-            {session.contact(owner) || t('noPhone')}
+            {t('phone')} · {session.contact(owner) || t('noPhone')}
           </p>
         ) : (
           <>
@@ -173,9 +179,11 @@ export function ListingDetails() {
         <ProductGallery listing={listing} />
         <div>
           <div className="flex items-center justify-between gap-3">
-            <Badge>
-              {t(listing.sold ? 'sold' : categoryKey(listing.category))}
-            </Badge>
+            {listing.sold ? (
+              <SoldBadge />
+            ) : (
+              <Badge>{t(categoryKey(listing.category))}</Badge>
+            )}
             <Favorite id={listing.id} />
           </div>
           <h1 className="mt-3 font-heading text-3xl leading-tight sm:text-4xl xl:text-5xl">
@@ -202,11 +210,21 @@ export function ListingDetails() {
               {listing.description}
             </p>
           </section>
-          {state?.saved && <p role="status">{t('saved')}</p>}
+          {state?.saved && (
+            <p
+              role="status"
+              className="mt-4 text-sm font-semibold text-success"
+            >
+              {t(state.published ? 'listingPublished' : 'saved')}
+            </p>
+          )}
           {viewer && viewer.email === listing.owner ? (
             <Button to={'/oglasi/' + id + '/uredi'}>{t('edit')}</Button>
           ) : (
-            <SellerPanel owner={listing.owner} seller={listing.seller} />
+            <>
+              <PurchaseActions key={listing.id} item={listing} />
+              <SellerPanel owner={listing.owner} seller={listing.seller} />
+            </>
           )}
           {reports.has(listing.id) ? (
             <p role="status">{t('reported')}</p>

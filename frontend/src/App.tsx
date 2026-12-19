@@ -1,3 +1,4 @@
+import { ShoppingPage, Orders } from './pages/Shopping';
 import { Profile, Favorites } from './pages/Profile';
 import { Editor } from './pages/Editor';
 import { Protected, Account } from './pages/Account';
@@ -52,7 +53,10 @@ export function App() {
           path="ponastavi"
           element={<Account key="reset" mode="reset" />}
         />
+        <Route path="kosarica" element={<ShoppingPage />} />
         <Route element={<Protected />}>
+          <Route path="nakup/:id?" element={<ShoppingPage checkout />} />
+          <Route path="narocilo/:id" element={<Orders confirmation />} />
           <Route path="profil" element={<Profile />} />
           <Route path="objavi" element={<Editor />} />
           <Route path="oglasi/:id/uredi" element={<Editor />} />

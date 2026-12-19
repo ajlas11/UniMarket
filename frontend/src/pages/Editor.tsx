@@ -38,7 +38,7 @@ function ListingForm({ item }: { item?: Listing }) {
     if (success)
       navigate(to, {
         replace: true,
-        state: { saved: true, deleted: to === '/profil' },
+        state: { saved: true, published: !item, deleted: to === '/profil' },
       });
     else setError('failure');
   }
