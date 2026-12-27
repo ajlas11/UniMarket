@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from './ui';
 import { useUser } from '../hooks/useUser';
-import { session } from '../services/demo';
+import { session } from '../services/session';
 export function Favorite({ id }: { id: string }) {
   const { t } = useTranslation();
   const user = useUser();

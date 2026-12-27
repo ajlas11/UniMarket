@@ -1,11 +1,12 @@
 import { PurchaseActions } from './Shopping';
 import { Favorite } from '../components/Favorite';
-import { session } from '../services/demo';
 import { useCatalog } from '../hooks/useCatalog';
+import { useRemote } from '../hooks/useRemote';
+import { loadDetail } from '../services/listings';
 import { useUser } from '../hooks/useUser';
 import { useTranslation } from 'react-i18next';
 import { categoryKey } from '../mocks/marketplace';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -25,11 +26,9 @@ import {
 } from '../components/ui';
 
 import {
-  loadListing,
+  findListing,
   reportedListings,
   reportListing,
-  type DetailResult,
-  relatedListings,
 } from '../services/listingDetails';
 import { euros } from '../services/price';
 
@@ -39,7 +38,7 @@ const dateFormat = (language: string) =>
     timeZone: 'Europe/Ljubljana',
   });
 
-function SellerPanel({ seller, owner }: { seller: string; owner?: string }) {
+function SellerPanel({ seller }: { seller: string }) {
   const { t } = useTranslation();
   const user = useUser();
   const [open, setOpen] = useState(false);
@@ -74,7 +73,7 @@ function SellerPanel({ seller, owner }: { seller: string; owner?: string }) {
       >
         {user ? (
           <p>
-            {t('phone')} · {session.contact(owner) || t('noPhone')}
+            {t('phone')} · {t('noPhone')}
           </p>
         ) : (
           <>
@@ -102,32 +101,19 @@ export function ListingDetails() {
   const { id } = useParams();
   const { state } = useLocation();
   const back = '/oglasi' + (state?.listingSearch ?? '');
-  const [result, setResult] = useState<DetailResult>();
+  const { data, error } = useRemote(loadDetail, id);
   const [reports, setReports] = useState(reportedListings);
-  useEffect(() => {
-    let active = true;
-    loadListing(listings, id).then(
-      (value) => {
-        if (active) setResult(value);
-      },
-      () => {
-        if (active) setResult({ id, error: true });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [id, listings]);
-  if (!result || result.id !== id) return <p role="status">{t('loading')}</p>;
-  if (result.error)
+  if (!data && !error) return <p role="status">{t('loading')}</p>;
+  if (!data)
     return (
       <EmptyState>
         <p role="alert">{t('failure')}</p>
         <Button to={back}>{t('backListings')}</Button>
       </EmptyState>
     );
-  const listing = result.listing;
-  if (!listing)
+  // Prefer the shared version, which includes demo purchases.
+  const listing = findListing(listings, id) ?? data.listing;
+  if (!data.listing || !listing)
     return (
       <EmptyState>
         <h1 className="text-3xl">{t('listingMissing')}</h1>
@@ -135,10 +121,7 @@ export function ListingDetails() {
         <Button to={back}>{t('backListings')}</Button>
       </EmptyState>
     );
-  const related = relatedListings(
-    listings.filter((i) => !i.sold),
-    listing,
-  );
+  const { related } = data;
   return (
     <div className="pt-6 text-forest">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 text-sm">
@@ -218,12 +201,12 @@ export function ListingDetails() {
               {t(state.published ? 'listingPublished' : 'saved')}
             </p>
           )}
-          {viewer && viewer.email === listing.owner ? (
+          {viewer && viewer.owner === listing.owner ? (
             <Button to={'/oglasi/' + id + '/uredi'}>{t('edit')}</Button>
           ) : (
             <>
               <PurchaseActions key={listing.id} item={listing} />
-              <SellerPanel owner={listing.owner} seller={listing.seller} />
+              <SellerPanel seller={listing.seller} />
             </>
           )}
           {reports.has(listing.id) ? (

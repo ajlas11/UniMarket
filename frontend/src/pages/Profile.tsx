@@ -2,10 +2,17 @@ import { Orders } from './Shopping';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
-import { Button, Input, EmptyState } from '../components/ui';
+import {
+  Button,
+  EmptyState,
+  LoadError,
+  LoadingSpinner,
+} from '../components/ui';
 import { ListingCard } from '../components/ListingCard';
-import { session } from '../services/demo';
-import { catalog } from '../services/catalog';
+import { findListing } from '../services/listingDetails';
+import { loadSellerListings, markSold } from '../services/listings';
+import { session } from '../services/session';
+import { useRemote } from '../hooks/useRemote';
 import { useUser } from '../hooks/useUser';
 import { useCatalog } from '../hooks/useCatalog';
 const grid = 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
@@ -37,9 +44,24 @@ export function Profile() {
   const { state } = useLocation();
   const [message, setMessage] = useState(state?.deleted ? 'deleted' : '');
   const [sold, setSold] = useState(false);
-  const items = useCatalog().filter(
-    (item) => item.owner === user.email && !!item.sold === sold,
-  );
+  const [busy, setBusy] = useState('');
+  const own = useRemote(loadSellerListings, String(user.id));
+  const listings = useCatalog();
+  const items = (own.data ?? [])
+    .map((item) => findListing(listings, item.id) ?? item)
+    .filter((item) => !!item.sold === sold);
+  async function sell(id: string) {
+    setBusy(id);
+    try {
+      await markSold(id);
+      setMessage('');
+      setSold(true);
+    } catch {
+      setMessage('failure');
+    } finally {
+      setBusy('');
+    }
+  }
   return (
     <>
       <section className="panel max-w-2xl">
@@ -54,39 +76,18 @@ export function Profile() {
             {t('logout')}
           </button>
         </div>
-        <form
-          className="grid gap-4 sm:grid-cols-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const data = new FormData(e.currentTarget);
-            if (
-              !session.edit(
-                String(data.get('name')),
-                String(data.get('phone')).trim(),
-              )
-            )
-              return setMessage('badProfile');
-            catalog.refreshSeller();
-            setMessage('saved');
-          }}
-        >
-          <label>
-            {t('displayName')}
-            <Input name="name" defaultValue={user.name} maxLength={50} />
-          </label>
-          <label>
-            {t('phone')}
-            <Input name="phone" type="tel" defaultValue={user.phone} />
-          </label>
-          <Button type="submit">{t('save')}</Button>
-          <Button variant="accent" to="/priljubljeni">
-            {t('favorites')}
-          </Button>
-        </form>
+        <p className="wrap-anywhere">
+          <strong>
+            {user.firstName} {user.lastName}
+          </strong>
+          <br />
+          {user.email}
+        </p>
+        <Button variant="accent" to="/priljubljeni">
+          {t('favorites')}
+        </Button>
         {message && (
-          <p role={message === 'badProfile' ? 'alert' : 'status'}>
-            {t(message)}
-          </p>
+          <p role={message === 'failure' ? 'alert' : 'status'}>{t(message)}</p>
         )}
       </section>
       <section className="mt-10">
@@ -106,7 +107,13 @@ export function Profile() {
             </button>
           ))}
         </div>
-        {items.length ? (
+        {own.loading ? (
+          <div className="grid place-items-center py-16">
+            <LoadingSpinner />
+          </div>
+        ) : own.error ? (
+          <LoadError retry={own.retry} />
+        ) : items.length ? (
           <div className={grid}>
             {items.map((item) => (
               <div key={item.id}>
@@ -118,10 +125,8 @@ export function Profile() {
                   {!sold && (
                     <Button
                       variant="accent"
-                      onClick={() => {
-                        if (catalog.save({ ...item, sold: true }))
-                          setSold(true);
-                      }}
+                      disabled={!!busy}
+                      onClick={() => void sell(item.id)}
                     >
                       {t('markSold')}
                     </Button>

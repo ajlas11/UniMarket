@@ -1,18 +1,22 @@
 import { useState } from 'react';
-import {
-  Link,
-  Navigate,
-  Outlet,
-  useLocation,
-  useNavigate,
-} from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Button, Input } from '../components/ui';
-import { session, type Mode } from '../services/demo';
-import { useUser } from '../hooks/useUser';
+import { Button, Input, LoadError, LoadingSpinner } from '../components/ui';
+import { session, type Mode } from '../services/session';
+import { useSessionStatus, useUser } from '../hooks/useUser';
 export function Protected() {
   const location = useLocation();
-  return useUser() ? (
+  const user = useUser();
+  const status = useSessionStatus();
+  if (status === 'loading')
+    return (
+      <div className="grid place-items-center py-16">
+        <LoadingSpinner />
+      </div>
+    );
+  if (status === 'error')
+    return <LoadError message="failure" retry={() => void session.restore()} />;
+  return user ? (
     <Outlet />
   ) : (
     <Navigate
@@ -24,19 +28,11 @@ export function Protected() {
 }
 export function Account({ mode }: { mode: Mode }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { state } = useLocation();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const user = useUser();
   if (user) return <Navigate replace to={state?.from ?? '/profil'} />;
-  const next = {
-    register: '/potrdi',
-    forgot: '/ponastavi',
-    reset: '/prijava',
-    login: '',
-    verify: '',
-  }[mode];
   return (
     <section className="panel max-w-md">
       <h1>{t(mode)}</h1>
@@ -49,41 +45,50 @@ export function Account({ mode }: { mode: Mode }) {
           const read = (key: string) => String(data.get(key) ?? '');
           setBusy(true);
           try {
-            const message = await session.submit(
-              mode,
-              read('email'),
-              read('password'),
-              read('repeat'),
+            setError(
+              await session.submit(mode, {
+                email: read('email'),
+                password: read('password'),
+                repeat: read('repeat'),
+                firstName: read('firstName'),
+                lastName: read('lastName'),
+              }),
             );
-            setError(message);
-            if (!message && next) navigate(next, { state });
-          } catch {
-            setError('failure');
           } finally {
             setBusy(false);
           }
         }}
       >
-        {mode !== 'verify' && mode !== 'reset' && (
-          <label>
-            {t('email')}
-            <Input type="email" name="email" autoComplete="email" required />
-          </label>
-        )}
-        {mode !== 'verify' && mode !== 'forgot' && (
-          <label>
-            {t('password')}
-            <Input
-              name="password"
-              type="password"
-              autoComplete={
-                mode === 'login' ? 'current-password' : 'new-password'
-              }
-              required
-            />
-          </label>
-        )}
-        {(mode === 'register' || mode === 'reset') && (
+        {mode === 'register' &&
+          (['firstName', 'lastName'] as const).map((name) => (
+            <label key={name}>
+              {t(name)}
+              <Input
+                name={name}
+                maxLength={100}
+                autoComplete={
+                  name === 'firstName' ? 'given-name' : 'family-name'
+                }
+                required
+              />
+            </label>
+          ))}
+        <label>
+          {t('email')}
+          <Input type="email" name="email" autoComplete="email" required />
+        </label>
+        <label>
+          {t('password')}
+          <Input
+            name="password"
+            type="password"
+            autoComplete={
+              mode === 'login' ? 'current-password' : 'new-password'
+            }
+            required
+          />
+        </label>
+        {mode === 'register' && (
           <label>
             {t('repeat')}
             <Input
@@ -100,19 +105,14 @@ export function Account({ mode }: { mode: Mode }) {
         </Button>
       </form>
       {mode === 'login' ? (
-        <>
-          <Button variant="accent" onClick={session.google}>
-            {t('quickLogin')}
-          </Button>
-          <div className="flex flex-wrap justify-between gap-3 underline">
-            <Link state={state} to="/registracija">
-              {t('register')}
-            </Link>
-            <Link state={state} to="/pozabljeno">
-              {t('forgot')}
-            </Link>
-          </div>
-        </>
+        <div className="flex flex-wrap justify-between gap-3 underline">
+          <Link state={state} to="/registracija">
+            {t('register')}
+          </Link>
+          <Link state={state} to="/pozabljeno">
+            {t('forgot')}
+          </Link>
+        </div>
       ) : (
         <Link className="underline" state={state} to="/prijava">
           {t('login')}
