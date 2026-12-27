@@ -3,13 +3,14 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from './ui';
 import { useUser } from '../hooks/useUser';
-import { session } from '../services/demo';
+import { useFavorites } from '../hooks/useFavorites';
+import { favorites } from '../services/favorites';
 export function Favorite({ id }: { id: string }) {
   const { t } = useTranslation();
   const user = useUser();
   const navigate = useNavigate();
   const location = useLocation();
-  const active = user?.favorites.includes(id) ?? false;
+  const active = useFavorites().includes(id);
   return (
     <IconButton
       aria-pressed={active}
@@ -18,7 +19,7 @@ export function Favorite({ id }: { id: string }) {
       )}
       onClick={() =>
         user
-          ? session.toggle(id)
+          ? void favorites.toggle(id)
           : navigate('/prijava', {
               state: { from: location.pathname + location.search },
             })

@@ -8,10 +8,13 @@ import {
   savedAddress,
   validField,
 } from '../src/services/checkout.ts';
-import { session } from '../src/services/demo.ts';
+import { session } from '../src/services/session.ts';
 import { catalog } from '../src/services/catalog.ts';
+import { listings } from '../src/mocks/marketplace.ts';
 import { shopping, total } from '../src/services/shopping.ts';
+import { signIn } from './support/server.mjs';
 
+catalog.receive(listings);
 test('quotes include one delivery fee and sum exact cents', () => {
   for (const [delivery, shipping, grandTotal] of [
     ['standard', 3.99, 14.09],
@@ -75,8 +78,8 @@ test('pickup omits the address and free pickup needs no payment', () => {
     2.49,
   );
 });
-test('invalid checkout preserves the cart; confirmation snapshots the order and address', () => {
-  session.google();
+test('invalid checkout preserves the cart; confirmation snapshots the order and address', async () => {
+  await signIn(1);
   const items = catalog.snapshot().slice(0, 2);
   for (const item of items) shopping.add(item.id);
   const selection = { delivery: 'express', payment: 'applePay' };

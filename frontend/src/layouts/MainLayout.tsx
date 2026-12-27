@@ -64,10 +64,16 @@ function Navbar() {
             className={`${open ? 'flex' : 'hidden'} w-full flex-col gap-2 lg:flex lg:w-auto lg:flex-1 lg:flex-row lg:items-center lg:gap-6 xl:gap-9`}
           >
             <Link
-              className="flex min-h-11 items-center hover:underline lg:mr-auto xl:ml-8"
+              className="flex min-h-11 items-center hover:underline xl:ml-8"
               to="/oglasi"
             >
               {t('browse')}
+            </Link>
+            <Link
+              className="flex min-h-11 items-center hover:underline lg:mr-auto"
+              to="/tutorji"
+            >
+              {t('tutoring.tutors')}
             </Link>
             <Link
               to="/priljubljeni"

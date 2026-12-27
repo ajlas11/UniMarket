@@ -3,6 +3,7 @@ export interface PublicUser {
   email: string;
   firstName: string;
   lastName: string;
+  phone: string | null;
   createdAt: Date;
 }
 export interface AuthResult {

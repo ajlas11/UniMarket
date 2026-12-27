@@ -17,19 +17,40 @@ enum ListingStatus {
   SOLD
 }
 
+enum TutoringMode {
+  ONLINE
+  IN_PERSON
+  BOTH
+}
+
+enum HelpRequestStatus {
+  OPEN
+  CLOSED
+}
+
+enum InquiryStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
 model User {
-  id              Int        @id @default(autoincrement())
-  email           String     @unique
-  passwordHash    String
-  firstName       String
-  lastName        String
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
-  phone           String?
-  googleId        String?    @unique
-  emailVerifiedAt DateTime?
-  listings        Listing[]
-  favorites       Favorite[]
+  id                Int           @id @default(autoincrement())
+  email             String        @unique
+  passwordHash      String
+  firstName         String
+  lastName          String
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  phone             String?
+  googleId          String?       @unique
+  emailVerifiedAt   DateTime?
+  listings          Listing[]
+  favorites         Favorite[]
+  tutorProfile      TutorProfile?
+  helpRequests      HelpRequest[]
+  sentInquiries     Inquiry[]     @relation("InquirySender")
+  receivedInquiries Inquiry[]     @relation("InquiryRecipient")
 }
 
 model Category {
@@ -86,4 +107,72 @@ model Favorite {
 
   @@id([userId, listingId])
   @@index([listingId])
+}
+
+model TutorProfile {
+  userId          Int            @id
+  bio             String
+  faculty         String         @db.VarChar(120)
+  studyYear       Int?
+  languages       String         @default("") @db.VarChar(120)
+  // Price per hour in euro cents. Zero means free tutoring.
+  hourlyRateCents Int
+  mode            TutoringMode
+  // Hidden profiles stay out of search.
+  active          Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subjects        TutorSubject[]
+
+  @@index([active, createdAt])
+}
+
+model TutorSubject {
+  id      Int          @id @default(autoincrement())
+  // Free text entered by the tutor.
+  name    String       @db.VarChar(80)
+  tutorId Int
+  tutor   TutorProfile @relation(fields: [tutorId], references: [userId], onDelete: Cascade)
+
+  @@unique([tutorId, name])
+}
+
+model HelpRequest {
+  id          String            @id @default(uuid()) @db.Uuid
+  subject     String            @db.VarChar(80)
+  description String
+  mode        TutoringMode
+  // Optional budget per hour in euro cents.
+  budgetCents Int?
+  status      HelpRequestStatus @default(OPEN)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  authorId    Int
+  author      User              @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  inquiries   Inquiry[]
+
+  @@index([authorId])
+  @@index([status, createdAt])
+}
+
+// One message to a tutor or to the author of a help request.
+// Contact details are shared only after the recipient accepts.
+model Inquiry {
+  id            String        @id @default(uuid()) @db.Uuid
+  subject       String        @db.VarChar(80)
+  message       String
+  status        InquiryStatus @default(PENDING)
+  createdAt     DateTime      @default(now())
+  respondedAt   DateTime?
+  senderId      Int
+  sender        User          @relation("InquirySender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipientId   Int
+  recipient     User          @relation("InquiryRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  helpRequestId String?       @db.Uuid
+  helpRequest   HelpRequest?  @relation(fields: [helpRequestId], references: [id], onDelete: SetNull)
+
+  @@index([senderId, createdAt])
+  @@index([recipientId, createdAt])
+  @@index([helpRequestId])
 }

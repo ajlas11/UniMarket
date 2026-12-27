@@ -1,17 +1,19 @@
 import { useTranslation } from 'react-i18next';
 import type { Listing } from '../../types/marketplace';
 import { ListingCard } from '../ListingCard';
-import { LoadingSpinner, EmptyState, Button } from '../ui';
+import { LoadingSpinner, EmptyState, Button, LoadError } from '../ui';
 export function ListingGrid({
   items,
   clear,
   loading,
   error,
+  retry,
 }: {
   items: Listing[];
   clear: () => void;
-  loading?: boolean;
-  error?: string;
+  loading: boolean;
+  error: boolean;
+  retry: () => void;
 }) {
   const { t } = useTranslation();
   if (loading)
@@ -20,12 +22,7 @@ export function ListingGrid({
         <LoadingSpinner />
       </div>
     );
-  if (error)
-    return (
-      <p role="alert" className="text-error">
-        {t('loadError')}
-      </p>
-    );
+  if (error) return <LoadError retry={retry} />;
   if (!items.length)
     return (
       <EmptyState>

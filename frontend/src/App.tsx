@@ -1,6 +1,14 @@
 import { ShoppingPage, Orders } from './pages/Shopping';
 import { Profile, Favorites } from './pages/Profile';
 import { Editor } from './pages/Editor';
+import { Inquiries } from './pages/Inquiries';
+import {
+  HelpRequestDetails,
+  HelpRequests,
+  TutorDetails,
+  Tutors,
+} from './pages/Tutoring';
+import { HelpRequestEditor, TutorEditor } from './pages/TutoringEditor';
 import { Protected, Account } from './pages/Account';
 import { useTranslation } from 'react-i18next';
 import { Route, Routes, useSearchParams } from 'react-router-dom';
@@ -15,6 +23,7 @@ const pages = {
   pomoc: 'help',
   pogoji: 'terms',
   zasebnost: 'privacy',
+  pozabljeno: 'forgot',
 };
 function Placeholder({ title }: { title: string }) {
   const { t } = useTranslation();
@@ -44,15 +53,6 @@ export function App() {
           path="registracija"
           element={<Account key="register" mode="register" />}
         />
-        <Route path="potrdi" element={<Account key="verify" mode="verify" />} />
-        <Route
-          path="pozabljeno"
-          element={<Account key="forgot" mode="forgot" />}
-        />
-        <Route
-          path="ponastavi"
-          element={<Account key="reset" mode="reset" />}
-        />
         <Route path="kosarica" element={<ShoppingPage />} />
         <Route element={<Protected />}>
           <Route path="nakup/:id?" element={<ShoppingPage checkout />} />
@@ -60,10 +60,18 @@ export function App() {
           <Route path="profil" element={<Profile />} />
           <Route path="objavi" element={<Editor />} />
           <Route path="oglasi/:id/uredi" element={<Editor />} />
+          <Route path="tutorji/moj-profil" element={<TutorEditor />} />
+          <Route path="iscem-pomoc/objavi" element={<HelpRequestEditor />} />
+          <Route path="iscem-pomoc/:id/uredi" element={<HelpRequestEditor />} />
+          <Route path="povprasevanja" element={<Inquiries />} />
           <Route path="priljubljeni" element={<Favorites />} />
         </Route>
         <Route index element={<Home />} />
         <Route path="oglasi/:id" element={<ListingDetails />} />
+        <Route path="tutorji" element={<Tutors />} />
+        <Route path="tutorji/:id" element={<TutorDetails />} />
+        <Route path="iscem-pomoc" element={<HelpRequests />} />
+        <Route path="iscem-pomoc/:id" element={<HelpRequestDetails />} />
         <Route path="oglasi" element={<Marketplace />} />
         {Object.entries(pages).map(([path, title]) => (
           <Route

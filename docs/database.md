@@ -25,6 +25,10 @@ The database supports marketplace records. The current listings router still use
 | Listing | Marketplace advertisements |
 | ListingImage | Image paths and display positions |
 | Favorite | Saved advertisements |
+| TutorProfile | One tutor profile per user |
+| TutorSubject | Free-text subjects of a tutor |
+| HelpRequest | Requests from students who need help |
+| Inquiry | One message to a tutor or request author |
 
 ### Database design
 
@@ -60,8 +64,9 @@ The database supports marketplace records. The current listings router still use
 
 ### Migration compatibility and rollout
 
-The supported chain is `20261217230616_add_user` followed by
-`20261220000000_add_marketplace_models`. The latter extends User inside a transaction
+The supported chain is `20261217230616_add_user`,
+`20261220000000_add_marketplace_models` and `20261227180000_add_tutoring`. The last one
+only adds three enums and four tables. The marketplace migration extends User inside a transaction
 and leaves existing identity fields, hashes, timestamps and the ID sequence intact.
 It adds nullable metadata, two enums and four tables. Keep the SQL checks for
 non-negative prices and image positions when generating future migrations.
@@ -75,7 +80,7 @@ SELECT migration_name, checksum, finished_at, rolled_back_at
 FROM "_prisma_migrations" ORDER BY started_at;
 ```
 
-- Empty database: apply both migrations.
+- Empty database: apply all migrations.
 - Authentication only: confirm the completed add_user checksum against the versioned SQL,
   verify the physical schema and sequence, back up the database and rehearse the upgrade
   on an isolated copy. Apply only the pending migration.
