@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validImages } from '../src/services/images.ts';
-import { account, credentials, serve, signIn } from './support/server.mjs';
+import { account, credentials, serve } from './support/server.mjs';
 const stored = new Map([['unimarket.token', 'old']]);
 Object.defineProperty(globalThis, 'localStorage', {
   configurable: true,
@@ -82,18 +82,6 @@ test('profile changes update the signed-in account', async () => {
   assert.equal(calls[1].token, 'Bearer t');
   assert.equal(session.snapshot().phone, '040 123 456');
   session.logout();
-});
-test('favorites belong to one account', async () => {
-  const { session: shared } = await import('../src/services/session.ts');
-  await signIn(1);
-  shared.toggle('camera');
-  await signIn(2);
-  assert.deepEqual(shared.snapshot().favorites, []);
-  await signIn(1);
-  assert.deepEqual(shared.snapshot().favorites, ['camera']);
-  shared.toggle('camera');
-  assert.deepEqual(shared.snapshot().favorites, []);
-  shared.logout();
 });
 test('image limits', () => {
   const file = { type: 'image/png', size: 5242880 };

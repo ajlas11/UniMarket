@@ -9,7 +9,6 @@ type ApiUser = {
 export type User = ApiUser & {
   /** Matches the owner of listings loaded from the API. */
   owner: string;
-  favorites: string[];
 };
 export type Mode = 'login' | 'register';
 export type Status = 'loading' | 'ready' | 'error';
@@ -23,8 +22,6 @@ export type Credentials = {
 export const storageKey = 'unimarket.token';
 export const ownerKey = (id: number) => 'user-' + id;
 const listeners = new Set<() => void>();
-// Favorites are a demo feature and last until the page reloads.
-const favorites = new Map<number, string[]>();
 let current: User | undefined;
 let token = readToken();
 let status: Status = token ? 'loading' : 'ready';
@@ -50,7 +47,6 @@ function publish(next: Status, user?: ApiUser) {
   current = user && {
     ...user,
     owner: ownerKey(user.id),
-    favorites: favorites.get(user.id) ?? [],
   };
   listeners.forEach((fn) => fn());
 }
@@ -136,14 +132,5 @@ export const session = {
       body: input,
     });
     if (current?.id === user.id) publish('ready', user);
-  },
-  toggle(id: string) {
-    if (!current) return;
-    const saved = current.favorites;
-    favorites.set(
-      current.id,
-      saved.includes(id) ? saved.filter((v) => v !== id) : [...saved, id],
-    );
-    publish(status, current);
   },
 };

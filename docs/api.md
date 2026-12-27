@@ -123,6 +123,16 @@ Images must be JPEG or PNG, up to 5 MB each and 5 per listing. The server checks
 
 Invalid prices, sorting, page or seller values return 400. An unknown category or a page past the end returns no items.
 
+### Favorites
+
+All routes require the Bearer token and only affect the signed-in user.
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| GET | `/favorites` | 200 with an array of saved listings, newest first. Includes sold listings. |
+| PUT | `/favorites/:listingId` | Saves a listing. Returns 204, also if it is already saved, or 404. |
+| DELETE | `/favorites/:listingId` | Removes a saved listing. Returns 204, also if it is not saved. |
+
 ## Proposed marketplace API
 
 **Draft for review.** The rest of this document describes proposals and open decisions. Where paths overlap, the implemented section above describes current behavior. These draft shapes reflect the original API proposal and frontend mock services. The [database schema](database.md) keeps integer user IDs, separate names and UUID listing IDs.
@@ -160,14 +170,6 @@ User object (only ever returned to that user):
   "phone": "+386 40 000 000"
 }
 ```
-
-## Proposed favorites
-
-| Method | Path                       | Description                                            |
-| ------ | -------------------------- | ------------------------------------------------------ |
-| GET    | `/favorites` 🔒            | The user's favorite listings, newest first             |
-| PUT    | `/favorites/:listingId` 🔒 | Add a favorite. Returns 204, also if it already exists |
-| DELETE | `/favorites/:listingId` 🔒 | Remove a favorite. Returns 204                         |
 
 ## Pending team decisions
 

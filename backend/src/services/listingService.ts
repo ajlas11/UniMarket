@@ -15,10 +15,10 @@ import type {
 
 const pageSize = 12;
 const relatedSize = 4;
-const uuidPattern =
+export const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Select only public seller fields so contact data never reaches a response.
-const listingFields = {
+export const listingFields = {
   id: true,
   title: true,
   description: true,
@@ -53,7 +53,7 @@ const toCondition = (condition: 'new' | 'used') =>
 // Prisma passes LIKE wildcards through, so match them literally.
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, '\\$&');
 
-function toPublic(row: ListingRow): PublicListing {
+export function toPublic(row: ListingRow): PublicListing {
   return {
     id: row.id,
     title: row.title,

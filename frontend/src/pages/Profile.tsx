@@ -11,9 +11,11 @@ import {
 } from '../components/ui';
 import { ListingCard } from '../components/ListingCard';
 import { ApiError } from '../services/api';
+import { loadFavorites } from '../services/favorites';
 import { findListing } from '../services/listingDetails';
 import { loadSellerListings, markSold } from '../services/listings';
 import { session } from '../services/session';
+import { useFavorites } from '../hooks/useFavorites';
 import { useRemote } from '../hooks/useRemote';
 import { useUser } from '../hooks/useUser';
 import { useCatalog } from '../hooks/useCatalog';
@@ -21,11 +23,20 @@ const grid = 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
 export function Favorites() {
   const { t } = useTranslation();
   const user = useUser()!;
-  const items = useCatalog().filter((item) => user.favorites.includes(item.id));
+  const saved = useRemote(loadFavorites, String(user.id));
+  const ids = useFavorites();
+  const listings = useCatalog();
+  const items = ids.flatMap((id) => findListing(listings, id) ?? []);
   return (
     <section className="mt-8">
       <h1 className="mb-6 text-3xl">{t('favorites')}</h1>
-      {items.length ? (
+      {saved.loading && !items.length ? (
+        <div className="grid place-items-center py-16">
+          <LoadingSpinner />
+        </div>
+      ) : saved.error ? (
+        <LoadError retry={saved.retry} />
+      ) : items.length ? (
         <div className={grid}>
           {items.map((item) => (
             <ListingCard key={item.id} listing={item} />
