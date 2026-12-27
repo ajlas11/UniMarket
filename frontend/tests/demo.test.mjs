@@ -16,6 +16,8 @@ test('verification, logout and single-use demo reset', async () => {
   assert.equal(await submit('login', '12345678'), '');
 });
 import { catalog, validImages } from '../src/services/catalog.ts';
+import { listings } from '../src/mocks/marketplace.ts';
+catalog.receive(listings);
 test('ownership and image limits', () => {
   session.google();
   const sample = catalog.snapshot()[0];

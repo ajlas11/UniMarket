@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { catalog } from '../src/services/catalog.ts';
+import { listings } from '../src/mocks/marketplace.ts';
 import { session } from '../src/services/demo.ts';
 import { shopping, total } from '../src/services/shopping.ts';
 
+catalog.receive(listings);
 const pickup = { delivery: 'pickup', payment: 'cash' };
 const find = (id) => catalog.snapshot().find((item) => item.id === id);
 test('guest cart rejects duplicates, supports removal and requires sign-in to confirm', () => {

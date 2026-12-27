@@ -62,6 +62,7 @@
   "page": "Stran {{page}}",
   "loading": "Nalaganje …",
   "loadError": "Oglasov ni mogoče naložiti. Poskusi znova.",
+  "tryAgain": "Poskusi znova",
   "empty": "Ni najdenih oglasov.",
   "retry": "Poskusi z drugim iskalnim izrazom ali spremeni filtre.",
   "soon": "V pripravi",

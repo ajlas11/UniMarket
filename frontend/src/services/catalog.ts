@@ -1,7 +1,9 @@
-import { listings } from '../mocks/marketplace.ts';
 import type { Listing } from '../types/marketplace';
 import { session } from './demo.ts';
-let items = listings;
+// Listings seen in this tab: loaded from the API or published in the demo.
+let items: Listing[] = [];
+const remote = new Set<string>();
+const purchased = new Set<string>();
 const listeners = new Set<() => void>();
 function update(next: Listing[]) {
   items = next;
@@ -18,6 +20,26 @@ export const catalog = {
     return () => {
       listeners.delete(fn);
     };
+  },
+  isRemote: (id: string) => remote.has(id),
+  /** Stores listings from the API and returns their current versions. */
+  receive(incoming: readonly Listing[]) {
+    const next = new Map(items.map((item) => [item.id, item]));
+    const received = incoming.map((listing) => {
+      // Demo purchases are not sent to the server yet.
+      const item = purchased.has(listing.id)
+        ? { ...listing, sold: true }
+        : listing;
+      const known = next.get(item.id);
+      remote.add(item.id);
+      // Keep unchanged objects because checkout compares listing versions.
+      if (known && JSON.stringify(known) === JSON.stringify(item)) return known;
+      next.set(item.id, item);
+      return item;
+    });
+    if (received.some((item) => !items.includes(item)))
+      update([...next.values()]);
+    return received;
   },
   refreshSeller() {
     const user = session.snapshot();
@@ -55,6 +77,7 @@ export const catalog = {
       reviewed.some((item) => !items.includes(item) || !canPurchase(item))
     )
       return false;
+    ids.forEach((id) => purchased.add(id));
     update(
       items.map((item) => (ids.has(item.id) ? { ...item, sold: true } : item)),
     );

@@ -10,8 +10,10 @@ import {
 } from '../src/services/checkout.ts';
 import { session } from '../src/services/demo.ts';
 import { catalog } from '../src/services/catalog.ts';
+import { listings } from '../src/mocks/marketplace.ts';
 import { shopping, total } from '../src/services/shopping.ts';
 
+catalog.receive(listings);
 test('quotes include one delivery fee and sum exact cents', () => {
   for (const [delivery, shipping, grandTotal] of [
     ['standard', 3.99, 14.09],
