@@ -4,6 +4,7 @@ import { uploadsDirectory } from '../config/uploads.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { prisma } from '../utils/prisma.js';
 import { HttpError } from '../utils/httpError.js';
+import { escapeLike } from '../utils/queryInput.js';
 import { getUserById } from './authService.js';
 import type {
   ListingInput,
@@ -50,8 +51,6 @@ const orders = {
 const toCents = (price: number) => Math.round(price * 100);
 const toCondition = (condition: 'new' | 'used') =>
   condition === 'new' ? 'NEW' : 'USED';
-// Prisma passes LIKE wildcards through, so match them literally.
-const escapeLike = (text: string) => text.replace(/[\\%_]/g, '\\$&');
 
 export function toPublic(row: ListingRow): PublicListing {
   return {

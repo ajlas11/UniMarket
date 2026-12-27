@@ -1,6 +1,14 @@
 import { ShoppingPage, Orders } from './pages/Shopping';
 import { Profile, Favorites } from './pages/Profile';
 import { Editor } from './pages/Editor';
+import { Inquiries } from './pages/Inquiries';
+import {
+  HelpRequestDetails,
+  HelpRequests,
+  TutorDetails,
+  Tutors,
+} from './pages/Tutoring';
+import { HelpRequestEditor, TutorEditor } from './pages/TutoringEditor';
 import { Protected, Account } from './pages/Account';
 import { useTranslation } from 'react-i18next';
 import { Route, Routes, useSearchParams } from 'react-router-dom';
@@ -52,10 +60,18 @@ export function App() {
           <Route path="profil" element={<Profile />} />
           <Route path="objavi" element={<Editor />} />
           <Route path="oglasi/:id/uredi" element={<Editor />} />
+          <Route path="tutorji/moj-profil" element={<TutorEditor />} />
+          <Route path="iscem-pomoc/objavi" element={<HelpRequestEditor />} />
+          <Route path="iscem-pomoc/:id/uredi" element={<HelpRequestEditor />} />
+          <Route path="povprasevanja" element={<Inquiries />} />
           <Route path="priljubljeni" element={<Favorites />} />
         </Route>
         <Route index element={<Home />} />
         <Route path="oglasi/:id" element={<ListingDetails />} />
+        <Route path="tutorji" element={<Tutors />} />
+        <Route path="tutorji/:id" element={<TutorDetails />} />
+        <Route path="iscem-pomoc" element={<HelpRequests />} />
+        <Route path="iscem-pomoc/:id" element={<HelpRequestDetails />} />
         <Route path="oglasi" element={<Marketplace />} />
         {Object.entries(pages).map(([path, title]) => (
           <Route

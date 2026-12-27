@@ -133,6 +133,48 @@ All routes require the Bearer token and only affect the signed-in user.
 | PUT | `/favorites/:listingId` | Saves a listing. Returns 204, also if it is already saved, or 404. |
 | DELETE | `/favorites/:listingId` | Removes a saved listing. Returns 204, also if it is not saved. |
 
+### Tutoring
+
+Any signed-in user can publish one tutor profile and several help requests. Subjects are free text. `mode` is `online`, `inPerson` or `both`. Prices are euros per hour from 0 to 1000 with up to two decimals. 🔒 marks routes that require the Bearer token.
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| GET | `/tutors` | 200 with one page of visible tutors. Optional `q` (subject, faculty or description), `mode`, `maxRate` and `page`. |
+| GET | `/tutors/:id` | 200 with a visible tutor by user ID, or 404. |
+| GET | `/tutors/me` 🔒 | 200 with `{ "tutor": { ... } }`, or `null` without a profile. Includes a hidden profile. |
+| PUT | `/tutors/me` 🔒 | Creates or replaces the profile. Returns 200 with `{ "tutor": { ... } }` or 400. |
+| DELETE | `/tutors/me` 🔒 | Removes the profile. Returns 204. |
+| GET | `/help-requests` | 200 with one page of open requests. Optional `q`, `mode`, `page` and `author`, which also includes that user's closed requests. |
+| GET | `/help-requests/:id` | 200 with the request, or 404. |
+| POST | `/help-requests` 🔒 | Requires `subject`, `description` and `mode`. `budget` is optional. Returns 201 or 400. |
+| PATCH | `/help-requests/:id` 🔒 | Author only. Accepts any create field and `open` (boolean). Returns 200, 400, 403 or 404. |
+| DELETE | `/help-requests/:id` 🔒 | Author only. Also removes unanswered offers. Returns 204, 403 or 404. |
+| GET | `/inquiries` 🔒 | 200 with `{ "received": [], "sent": [] }`, up to 100 each, newest first. |
+| POST | `/inquiries` 🔒 | Body `{ tutorId, subject, message }` or `{ helpRequestId, message }`. Returns 201, 400, 404, 409 if one already waits for a reply or 429 above 20 waiting inquiries. |
+| PATCH | `/inquiries/:id` 🔒 | Recipient only. Body `{ "status": "accepted" }` or `declined`. The first answer is final. Returns 200, 400, 404 or 409. |
+| DELETE | `/inquiries/:id` 🔒 | Sender only, while it waits for a reply. Returns 204 or 404. |
+
+Lists use the same `{ items, total, page, pages }` shape as listings.
+
+```json
+{
+  "id": 1,
+  "name": "Ana",
+  "bio": "Pomagam pri prvih korakih v programiranju.",
+  "faculty": "FRI",
+  "studyYear": 3,
+  "languages": "slovenščina",
+  "hourlyRate": 12.5,
+  "mode": "both",
+  "active": true,
+  "subjects": ["Programiranje 1", "Analiza"]
+}
+```
+
+`studyYear` (1–10) may be `null` and `languages` may be empty. A profile has 1 to 10 subjects of up to 80 characters.
+
+An inquiry shows the other person as `person: { id, name, contact }`. `contact` is `null` until the recipient accepts. Then both people see each other's `{ email, phone }`. An inquiry is one message, not a conversation.
+
 ## Proposed marketplace API
 
 **Draft for review.** The rest of this document describes proposals and open decisions. Where paths overlap, the implemented section above describes current behavior. These draft shapes reflect the original API proposal and frontend mock services. The [database schema](database.md) keeps integer user IDs, separate names and UUID listing IDs.

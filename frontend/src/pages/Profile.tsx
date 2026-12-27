@@ -140,6 +140,12 @@ export function Profile() {
           <Button variant="accent" to="/priljubljeni">
             {t('favorites')}
           </Button>
+          <Button variant="accent" to="/povprasevanja">
+            {t('tutoring.inquiries')}
+          </Button>
+          <Button variant="accent" to="/tutorji/moj-profil">
+            {t('tutoring.own')}
+          </Button>
         </form>
         {message && (
           <p
