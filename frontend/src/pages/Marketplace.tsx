@@ -119,7 +119,9 @@ export function Marketplace() {
         <section className="min-w-0" aria-label={t('results')}>
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <h2 role="status" className="w-full text-xl sm:w-auto">
-              {resultCount(results.total)}
+              {results.data
+                ? resultCount(results.data.total)
+                : results.loading && t('loading')}
             </h2>
             <button
               className="flex min-h-12 items-center gap-2 rounded-xl bg-sage px-3 text-sm font-bold sm:ml-auto lg:hidden"
@@ -157,11 +159,20 @@ export function Marketplace() {
               ))}
             </div>
           )}
-          <ListingGrid items={results.items} clear={clear} />
-          <Pagination
-            {...results}
-            go={(page) => update({ page: String(page) })}
+          <ListingGrid
+            items={results.data?.items ?? []}
+            clear={clear}
+            loading={results.loading}
+            error={results.error}
+            retry={results.retry}
           />
+          {results.data && (
+            <Pagination
+              current={results.data.current}
+              pages={results.data.pages}
+              go={(page) => update({ page: String(page) })}
+            />
+          )}
         </section>
       </div>
       <dialog

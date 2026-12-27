@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { CheckCircle2, ShoppingCart, Trash2 } from 'lucide-react';
 import { Button, EmptyState, IconButton, SoldBadge } from '../components/ui';
+import { ListingImage } from '../components/ListingImage';
 import { useCatalog } from '../hooks/useCatalog';
 import { useShopping } from '../hooks/useShopping';
 import { canPurchase } from '../services/catalog';
@@ -70,10 +71,10 @@ function Row({
   const { t, i18n } = useTranslation();
   return (
     <div className="flex items-center gap-3 border-b border-line py-4">
-      <img
+      <ListingImage
         alt=""
-        src={item.image}
-        className="size-16 rounded-xl object-cover sm:size-24"
+        image={item.image}
+        className="size-16 shrink-0 rounded-xl object-cover sm:size-24"
       />
       <div className="min-w-0 flex-1">
         <Link className="font-bold hover:underline" to={'/oglasi/' + item.id}>

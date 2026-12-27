@@ -2,21 +2,41 @@ import { Orders } from './Shopping';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
-import { Button, Input, EmptyState } from '../components/ui';
+import {
+  Button,
+  EmptyState,
+  Input,
+  LoadError,
+  LoadingSpinner,
+} from '../components/ui';
 import { ListingCard } from '../components/ListingCard';
-import { session } from '../services/demo';
-import { catalog } from '../services/catalog';
+import { ApiError } from '../services/api';
+import { loadFavorites } from '../services/favorites';
+import { findListing } from '../services/listingDetails';
+import { loadSellerListings, markSold } from '../services/listings';
+import { session } from '../services/session';
+import { useFavorites } from '../hooks/useFavorites';
+import { useRemote } from '../hooks/useRemote';
 import { useUser } from '../hooks/useUser';
 import { useCatalog } from '../hooks/useCatalog';
 const grid = 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
 export function Favorites() {
   const { t } = useTranslation();
   const user = useUser()!;
-  const items = useCatalog().filter((item) => user.favorites.includes(item.id));
+  const saved = useRemote(loadFavorites, String(user.id));
+  const ids = useFavorites();
+  const listings = useCatalog();
+  const items = ids.flatMap((id) => findListing(listings, id) ?? []);
   return (
     <section className="mt-8">
       <h1 className="mb-6 text-3xl">{t('favorites')}</h1>
-      {items.length ? (
+      {saved.loading && !items.length ? (
+        <div className="grid place-items-center py-16">
+          <LoadingSpinner />
+        </div>
+      ) : saved.error ? (
+        <LoadError retry={saved.retry} />
+      ) : items.length ? (
         <div className={grid}>
           {items.map((item) => (
             <ListingCard key={item.id} listing={item} />
@@ -37,9 +57,41 @@ export function Profile() {
   const { state } = useLocation();
   const [message, setMessage] = useState(state?.deleted ? 'deleted' : '');
   const [sold, setSold] = useState(false);
-  const items = useCatalog().filter(
-    (item) => item.owner === user.email && !!item.sold === sold,
-  );
+  const [busy, setBusy] = useState('');
+  const own = useRemote(loadSellerListings, String(user.id));
+  const listings = useCatalog();
+  const items = (own.data ?? [])
+    .map((item) => findListing(listings, item.id) ?? item)
+    .filter((item) => !!item.sold === sold);
+  async function saveProfile(data: FormData) {
+    const read = (key: string) => String(data.get(key) ?? '').trim();
+    const [firstName, lastName, phone] = ['firstName', 'lastName', 'phone'].map(
+      read,
+    );
+    if (!firstName || !lastName) return setMessage('badProfile');
+    setBusy('profile');
+    try {
+      await session.update({ firstName, lastName, phone: phone || null });
+      setMessage('saved');
+    } catch (error) {
+      const invalid = error instanceof ApiError && error.status === 400;
+      setMessage(invalid ? 'badProfile' : 'failure');
+    } finally {
+      setBusy('');
+    }
+  }
+  async function sell(id: string) {
+    setBusy(id);
+    try {
+      await markSold(id);
+      setMessage('');
+      setSold(true);
+    } catch {
+      setMessage('failure');
+    } finally {
+      setBusy('');
+    }
+  }
   return (
     <>
       <section className="panel max-w-2xl">
@@ -54,37 +106,47 @@ export function Profile() {
             {t('logout')}
           </button>
         </div>
+        <p className="wrap-anywhere">{user.email}</p>
         <form
           className="grid gap-4 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
-            const data = new FormData(e.currentTarget);
-            if (
-              !session.edit(
-                String(data.get('name')),
-                String(data.get('phone')).trim(),
-              )
-            )
-              return setMessage('badProfile');
-            catalog.refreshSeller();
-            setMessage('saved');
+            void saveProfile(new FormData(e.currentTarget));
           }}
         >
-          <label>
-            {t('displayName')}
-            <Input name="name" defaultValue={user.name} maxLength={50} />
-          </label>
-          <label>
+          {(['firstName', 'lastName'] as const).map((name) => (
+            <label key={name}>
+              {t(name)}
+              <Input name={name} defaultValue={user[name]} maxLength={100} />
+            </label>
+          ))}
+          <label className="sm:col-span-2">
             {t('phone')}
-            <Input name="phone" type="tel" defaultValue={user.phone} />
+            <Input
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              maxLength={20}
+              defaultValue={user.phone ?? ''}
+              aria-describedby="phone-hint"
+            />
+            <span id="phone-hint" className="text-sm font-normal text-muted">
+              {t('phoneHint')}
+            </span>
           </label>
-          <Button type="submit">{t('save')}</Button>
+          <Button type="submit" disabled={!!busy}>
+            {t('save')}
+          </Button>
           <Button variant="accent" to="/priljubljeni">
             {t('favorites')}
           </Button>
         </form>
         {message && (
-          <p role={message === 'badProfile' ? 'alert' : 'status'}>
+          <p
+            role={
+              ['failure', 'badProfile'].includes(message) ? 'alert' : 'status'
+            }
+          >
             {t(message)}
           </p>
         )}
@@ -106,7 +168,13 @@ export function Profile() {
             </button>
           ))}
         </div>
-        {items.length ? (
+        {own.loading ? (
+          <div className="grid place-items-center py-16">
+            <LoadingSpinner />
+          </div>
+        ) : own.error ? (
+          <LoadError retry={own.retry} />
+        ) : items.length ? (
           <div className={grid}>
             {items.map((item) => (
               <div key={item.id}>
@@ -118,10 +186,8 @@ export function Profile() {
                   {!sold && (
                     <Button
                       variant="accent"
-                      onClick={() => {
-                        if (catalog.save({ ...item, sold: true }))
-                          setSold(true);
-                      }}
+                      disabled={!!busy}
+                      onClick={() => void sell(item.id)}
                     >
                       {t('markSold')}
                     </Button>

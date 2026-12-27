@@ -47,6 +47,7 @@ Returns 201 with the token and user. Returns 400 for missing or invalid fields a
     "email": "ana.novak@student.uni-lj.si",
     "firstName": "Ana",
     "lastName": "Novak",
+    "phone": null,
     "createdAt": "2026-12-17T22:00:00.000Z"
   }
 }
@@ -60,102 +61,88 @@ Body `{ "email": "...", "password": "..." }`. Returns 200 with the same shape as
 
 Requires the Bearer token. Returns 200 with `{ "user": { ... } }` or 401 if the token is missing, invalid or expired, or the user no longer exists. Logout is handled on the client by discarding the token.
 
-### Basic listings
+### Profile
 
-All three routes are public. Listings live in memory in one server process and disappear on restart. Each listing has a numeric `id`, strings `title`, `description` and `category`, a numeric `price` and an ISO timestamp `createdAt`.
+#### PATCH /users/me
+
+Requires the Bearer token. Accepts any of `firstName`, `lastName` (1–100 characters) and `phone` (6 to 20 characters: digits, spaces, `()-` and a leading `+`; `null` or an empty string removes it). Returns 200 with `{ "user": { ... } }` in the same shape as registration, 400 or 401. Other fields are ignored.
+
+### Marketplace listings
+
+Listings are stored in PostgreSQL. 🔒 marks routes that require the Bearer token and return 401 without it. Only the seller can change or delete a listing. Other signed-in users receive 403.
 
 | Method | Path | Behavior |
 | --- | --- | --- |
-| GET | `/listings` | 200 with a plain array in reverse insertion order. Optional filters combine. `q` matches a case-insensitive substring of the title only, `category` matches exactly and `minPrice` and `maxPrice` are inclusive numeric bounds. |
-| GET | `/listings/:id` | 200 with the listing matching the numeric ID, or 404. |
-| POST | `/listings` | Provide nonempty strings for `title`, `description` and `category` and a finite number ≥ 0 for `price`. Strings are trimmed. Returns 201 with the new listing or 400 for invalid fields. |
+| GET | `/categories` | 200 with all categories: `[{ "slug": "books", "name": "Učbeniki in študijsko gradivo" }]`. |
+| GET | `/listings` | 200 with one page of listings. See the query parameters below. |
+| GET | `/listings/:id` | 200 with the listing, including sold ones, or 404. |
+| GET | `/listings/:id/related` | 200 with an array of up to 4 other active listings from the same category, or 404. |
+| POST | `/listings` 🔒 | Requires `title`, `description`, `price`, `category` (slug), `condition` and `location`. Returns 201 with the listing or 400. |
+| PATCH | `/listings/:id` 🔒 | Accepts any of the create fields and `sold` (boolean). Returns 200 with the listing, 400, 403 or 404. |
+| DELETE | `/listings/:id` 🔒 | Also deletes the image files. Returns 204, 403 or 404. |
+| POST | `/listings/:id/images` 🔒 | `multipart/form-data` with 1 to 5 files in `images`. Appends them and returns 200 with the listing, 400, 403 or 404. |
+| DELETE | `/listings/:id/images/:position` 🔒 | Removes the image at a zero-based position in `images` and shifts later ones. Returns 204, 403 or 404. |
+| GET | `/listings/:id/contact` 🔒 | 200 with `{ "phone": "+386 40 123 456" }`, where `phone` is `null` if not set, or 404. |
 
-The server does not enforce a two-decimal price limit or validate filter ranges. There is no pagination, selectable sorting, seller association, image handling or persistent listing storage.
-
-## Proposed marketplace API
-
-**Draft for review.** The rest of this document describes proposals and open decisions. Where paths overlap, the implemented section above describes current behavior. These draft shapes reflect the original API proposal and frontend mock services. The [database schema](database.md) keeps integer user IDs, separate names and UUID listing IDs. The current listings router still uses numeric in-memory IDs.
-
-### Conventions
-
-- Prices are euro amounts with up to two decimals in JSON (`12.5`). The proposal stores them as `priceCents`.
-- Dates are ISO 8601 strings in UTC.
-- IDs of users and listings are UUID strings.
-- The cookie option uses an HttpOnly session cookie set by `POST /auth/login`. The frontend sends requests with `credentials: 'include'`, and CORS must allow credentials for `FRONTEND_ORIGIN`.
-- 🔒 marks endpoints that need a signed-in user. Without a session they return 401.
-- Errors keep the existing format `{ "error": "<Slovenian message>" }`. Status codes: 400 invalid input, 401 not signed in, 403 not the owner, 404 not found, 409 conflict (for example an email that already exists).
-
-### Listing object
+Text fields are trimmed and required. `title` and `location` allow 120 characters and `description` 5000. `price` is a number of euros from 0 to 1,000,000 with up to two decimals. Zero means a giveaway. `condition` is `new` or `used`.
 
 ```json
 {
-  "id": "6f1c…",
+  "id": "0b6f6a5e-3f0e-4c0e-9d53-1f2f5a1c7e11",
   "title": "Učbenik Programiranje 1",
   "description": "Malo rabljen, brez podčrtovanja.",
   "price": 15,
-  "category": { "slug": "books", "name": "Knjige" },
+  "category": { "slug": "books", "name": "Učbeniki in študijsko gradivo" },
   "condition": "used",
   "sold": false,
   "location": "FRI, Ljubljana",
-  "images": [{ "url": "/uploads/6f1c/0.jpg", "alt": "Naslovnica" }],
-  "seller": { "id": "a2b9…", "name": "Ana" },
+  "images": [],
+  "seller": { "id": 1, "name": "Ana" },
   "createdAt": "2026-12-17T20:15:00.000Z"
 }
 ```
 
-`condition` is `new` or `used`. The first image is the cover. The seller's phone number is not part of this object.
+`seller.name` is the first name only. The last name, email and phone number are never included. The first of `images` is the cover, for example `{ "url": "/uploads/<listing id>/<name>.jpg", "alt": "" }`. URLs are relative to the server origin, not to `/api`.
 
-### Categories
+Images must be JPEG or PNG, up to 5 MB each and 5 per listing. The server checks the content, limits the longer side to 1600 px and removes metadata such as GPS coordinates. If any file is invalid, none are stored.
 
-| Method | Path          | Description                                               |
-| ------ | ------------- | --------------------------------------------------------- |
-| GET    | `/categories` | All categories: `[{ "slug": "books", "name": "Knjige" }]` |
+`GET /listings` query parameters are optional and combine:
 
-### Proposed listings
-
-| Method | Path                                | Description                                                                                                                       |
-| ------ | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/listings`                         | Browse active listings (query parameters below)                                                                                   |
-| GET    | `/listings/:id`                     | One listing, or 404                                                                                                               |
-| GET    | `/listings/:id/related`             | Up to 4 other listings from the same category                                                                                     |
-| POST   | `/listings` 🔒                      | Create a listing. Body: `title`, `description`, `price`, `category` (slug), `condition`, `location`. Returns 201 with the listing |
-| PATCH  | `/listings/:id` 🔒                  | Owner only. Any of the create fields, plus `sold` (boolean)                                                                       |
-| DELETE | `/listings/:id` 🔒                  | Owner only. Also deletes its image files. Returns 204                                                                             |
-
-### Filtering, sorting and pagination
-
-`GET /listings` query parameters, all optional:
-
-| Parameter  | Meaning                                                     |
-| ---------- | ----------------------------------------------------------- |
-| `q`        | Text searched in title and description, case-insensitive    |
-| `category` | Category slug                                               |
-| `minPrice` | Lowest price in euros                                       |
-| `maxPrice` | Highest price in euros                                      |
-| `sort`     | `newest` (default), `oldest`, `asc` (price), `desc` (price) |
-| `page`     | Page number from 1; 12 listings per page                    |
-| `seller`   | User id, to show one user's listings on their profile       |
-
-Example response for an empty result (each item otherwise follows the listing object above).
+| Parameter | Meaning |
+| --- | --- |
+| `q` | Text searched in title and description, case-insensitive |
+| `category` | Category slug |
+| `minPrice`, `maxPrice` | Inclusive price bounds in euros |
+| `sort` | `newest` (default), `oldest`, `asc` (price) or `desc` (price) |
+| `page` | Page number from 1, with 12 listings per page |
+| `seller` | Numeric user ID. Includes that seller's sold listings. Without it only active listings are returned |
 
 ```json
 { "items": [], "total": 0, "page": 1, "pages": 0 }
 ```
 
-Invalid prices (negative, more than two decimals, `minPrice` above `maxPrice`) return 400.
+Invalid prices, sorting, page or seller values return 400. An unknown category or a page past the end returns no items.
 
-### Proposed image management
+### Favorites
 
-| Method | Path | Description |
+All routes require the Bearer token and only affect the signed-in user.
+
+| Method | Path | Behavior |
 | --- | --- | --- |
-| POST   | `/listings/:id/images` 🔒           | Owner only. `multipart/form-data` field `images`: JPEG or PNG, at most 5 MB each and 5 per listing. Returns the updated listing   |
-| DELETE | `/listings/:id/images/:position` 🔒 | Owner only. Removes one image. Returns 204                                                                                        |
+| GET | `/favorites` | 200 with an array of saved listings, newest first. Includes sold listings. |
+| PUT | `/favorites/:listingId` | Saves a listing. Returns 204, also if it is already saved, or 404. |
+| DELETE | `/favorites/:listingId` | Removes a saved listing. Returns 204, also if it is not saved. |
 
-### Proposed seller contact
+## Proposed marketplace API
 
-| Method | Path | Description |
-| --- | --- | --- |
-| GET    | `/listings/:id/contact` 🔒          | `{ "phone": "+386 …" }` of the seller; `phone` is `null` if not set                                                               |
+**Draft for review.** The rest of this document describes proposals and open decisions. Where paths overlap, the implemented section above describes current behavior. These draft shapes reflect the original API proposal and frontend mock services. The [database schema](database.md) keeps integer user IDs, separate names and UUID listing IDs.
+
+### Conventions
+
+- Dates are ISO 8601 strings in UTC.
+- The cookie option uses an HttpOnly session cookie set by `POST /auth/login`. The frontend sends requests with `credentials: 'include'`, and CORS must allow credentials for `FRONTEND_ORIGIN`.
+- 🔒 marks endpoints that need a signed-in user. Without a session they return 401.
+- Errors keep the existing format `{ "error": "<Slovenian message>" }`. Status codes: 400 invalid input, 401 not signed in, 403 not the owner, 404 not found, 409 conflict (for example an email that already exists).
 
 ## Proposed authentication extensions
 
@@ -184,20 +171,10 @@ User object (only ever returned to that user):
 }
 ```
 
-## Proposed profile management and favorites
-
-| Method | Path                       | Description                                            |
-| ------ | -------------------------- | ------------------------------------------------------ |
-| PATCH  | `/users/me` 🔒             | Body `{ name, phone }`. Returns the updated user       |
-| GET    | `/favorites` 🔒            | The user's favorite listings, newest first             |
-| PUT    | `/favorites/:listingId` 🔒 | Add a favorite. Returns 204, also if it already exists |
-| DELETE | `/favorites/:listingId` 🔒 | Remove a favorite. Returns 204                         |
-
 ## Pending team decisions
 
 - Choose between Bearer JWTs and HttpOnly sessions, including logout, CORS and the registration response.
 - Agree on verification and recovery requirements, the public representation of integer user IDs and separate names, and phone visibility.
-- Agree on the transition from public in-memory listings to persistent listings with ownership checks, category objects, price conversion and paginated responses.
 
 ## Out-of-scope functionality
 

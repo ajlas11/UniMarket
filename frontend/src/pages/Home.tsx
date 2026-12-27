@@ -1,14 +1,22 @@
-import { useCatalog } from '../hooks/useCatalog';
+import { useRemote } from '../hooks/useRemote';
+import { loadListings } from '../services/listings';
 import { useTranslation } from 'react-i18next';
 import { categoryKey } from '../mocks/marketplace';
 import { ArrowRight, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Button, SearchInput, SectionHeading } from '../components/ui';
+import {
+  Button,
+  LoadError,
+  LoadingSpinner,
+  SearchInput,
+  SectionHeading,
+} from '../components/ui';
 import { ListingCard } from '../components/ListingCard';
 import { categories } from '../mocks/marketplace';
 import { HeroArt } from '../components/HeroArt';
 export function Home() {
-  const listings = useCatalog().filter((item) => !item.sold);
+  const latest = useRemote(loadListings, '');
+  const listings = latest.data?.items ?? [];
   const { t } = useTranslation();
   return (
     <div className="pt-6 sm:pt-8">
@@ -72,6 +80,13 @@ export function Home() {
         >
           {t('fresh')}
         </SectionHeading>
+        {latest.loading && (
+          <div className="grid place-items-center py-16">
+            <LoadingSpinner />
+          </div>
+        )}
+        {latest.error && <LoadError retry={latest.retry} />}
+        {latest.data && !listings.length && <p>{t('empty')}</p>}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:gap-6">
           {listings.slice(0, 8).map((listing) => (
             <ListingCard key={listing.id} listing={listing} />

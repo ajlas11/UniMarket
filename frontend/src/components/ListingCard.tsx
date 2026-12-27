@@ -3,6 +3,7 @@ import { categoryKey } from '../mocks/marketplace';
 import { Favorite } from './Favorite';
 import { Link, useLocation } from 'react-router-dom';
 import type { Listing } from '../types/marketplace';
+import { ListingImage } from './ListingImage';
 import { Card, SoldBadge } from './ui';
 import { euros } from '../services/price';
 export function ListingCard({
@@ -29,9 +30,8 @@ export function ListingCard({
             <SoldBadge />
           </span>
         )}
-        <img
-          loading="lazy"
-          src={listing.image}
+        <ListingImage
+          image={listing.image}
           alt={t(listing.alt)}
           className="aspect-[5/4] w-full rounded-t-2xl bg-sage object-contain p-4"
         />

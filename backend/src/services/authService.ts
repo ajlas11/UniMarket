@@ -8,11 +8,13 @@ import type { AuthResult, PublicUser } from '../types/auth.js';
 
 const saltRounds = 12;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const publicFields = {
+/** Account fields that are safe to return to the account owner. */
+export const publicFields = {
   id: true,
   email: true,
   firstName: true,
   lastName: true,
+  phone: true,
   createdAt: true,
 } as const;
 
@@ -100,10 +102,10 @@ export async function loginUser(input: LoginInput): Promise<AuthResult> {
     : false;
   if (!user || !valid)
     throw new HttpError(401, 'Napačen e-poštni naslov ali geslo.');
-  const { id, email, firstName, lastName, createdAt } = user;
+  const { id, email, firstName, lastName, phone, createdAt } = user;
   return {
     token: createToken(id),
-    user: { id, email, firstName, lastName, createdAt },
+    user: { id, email, firstName, lastName, phone, createdAt },
   };
 }
 
