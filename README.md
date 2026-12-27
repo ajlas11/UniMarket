@@ -22,10 +22,14 @@ npm install
 docker compose up -d
 docker compose ps
 npm run db:validate
+cd backend
+npx prisma migrate deploy
+npx prisma generate
+cd ..
 npm run dev
 ```
 
-On Windows use Git Bash or manually copy each example to a sibling file named `.env`. Keep existing local settings. npm installs both workspaces with a shared lockfile. Use `npm ci` for a clean install from that lockfile.
+On Windows use Git Bash or manually copy each example to a sibling file named `.env`. Keep existing local settings. The backend needs the generated Prisma client to start. Repeat the two Prisma commands after pulling schema changes. If migrate deploy reports P3005, see [database instructions](docs/database.md) before changing anything. npm installs both workspaces with a shared lockfile. Use `npm ci` for a clean install from that lockfile.
 
 Open [UniMarket](http://localhost:5173) and look for “Povezava s strežnikom je vzpostavljena.” Refresh if the API was still starting. [API health](http://localhost:3000/api/health) checks Express. Check the database separately using [database instructions](docs/database.md).
 

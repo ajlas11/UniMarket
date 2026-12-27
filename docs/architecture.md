@@ -18,11 +18,12 @@ These are future acceptance criteria. The starter provides connectivity only.
 
 ## Frontend demo and integration boundaries
 
-The only live request remains the health check. Use fictional information on localhost or HTTPS. The demo uses Web Crypto and in-memory state. Reloading or opening another tab starts a fresh marketplace. Only the language preference persists in localStorage.
+Accounts and listings use the API. Favorites, the cart, checkout and reports still run in the demo with in-memory state, and reloading discards them. Use fictional information on localhost or HTTPS.
 
-- `services/demo.ts` supplies the account snapshot, subscription, sign-in, contact access, profile and favorite actions. Registration leads to a local verification button. Recovery lets the user reset a verified demo account directly. The Google button selects a shared demo identity. No mail or OAuth requests are sent. The temporary password digest only supports demo comparisons.
-- `services/catalog.ts` supplies the shared listing snapshot, subscription and owner actions. Image previews stay in memory. A zero price means a giveaway. Sold listings remain accessible through profiles, favorites and detail links.
-- `services/listingDetails.ts` resolves details and tracks local reports. No moderator receives them. Replace the lookup and reporting functions when the team agrees on the API.
-- Production needs server-managed sessions, Google identity verification, password hashing, expiring email tokens, owner checks, contact redaction, persistent profile and favorite data, listing storage, validated uploads and moderation. Replace demo email owner keys with server-issued IDs. Client guards provide navigation only.
+- `services/session.ts` registers, signs in and restores the account from the JWT. The token is kept in localStorage until logout or a 401 response. Move it to an HttpOnly cookie if the team adopts that flow, because scripts can read localStorage. It also updates the profile. Email verification, password recovery and Google sign-in have no API yet, so their demo screens were removed. `/pozabljeno` shows a placeholder.
+- `services/listings.ts` loads, creates, updates, sells and deletes listings, and `hooks/useRemote.ts` tracks loading, failure and retry. Browsing sends filters, sorting and pages to the server. The editor saves the listing first and then its images, so a failed upload can be retried without publishing twice.
+- `services/catalog.ts` shares the listings loaded in the current tab with the demo favorites and cart. Demo purchases mark a listing as sold only in the current tab. A zero price means a giveaway. Sold listings remain accessible through profiles, favorites and detail links.
+- `services/listingDetails.ts` finds loaded listings and tracks local reports. No moderator receives them. Replace the reporting function when the team agrees on the API.
+- Production still needs a session decision, email verification and recovery, Google identity verification, persistent favorites, file storage outside the server disk where hosting requires it, and moderation. Client guards provide navigation only.
 
-Guests can use `/`, `/oglasi` and `/oglasi/:id`. Account routes are `/prijava`, `/registracija`, `/potrdi`, `/pozabljeno` and `/ponastavi`. Protected routes are `/objavi`, `/oglasi/:id/uredi`, `/profil` and `/priljubljeni`. Profile includes logout and active and sold listings. Delete confirmation is in the editor.
+Guests can use `/`, `/oglasi` and `/oglasi/:id`. Account routes are `/prijava` and `/registracija`. Protected routes are `/objavi`, `/oglasi/:id/uredi`, `/profil` and `/priljubljeni`. Profile includes logout and active and sold listings. Delete confirmation is in the editor.

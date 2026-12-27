@@ -1,6 +1,6 @@
 import { checkoutDetails, type Details, type Selection } from './checkout.ts';
 import { catalog, canPurchase } from './catalog.ts';
-import { session } from './demo.ts';
+import { session } from './session.ts';
 import type { Listing } from '../types/marketplace';
 
 export type Product = Pick<
