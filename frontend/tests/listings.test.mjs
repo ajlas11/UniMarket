@@ -1,9 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { catalog } from '../src/services/catalog.ts';
-import { session } from '../src/services/demo.ts';
-import { loadDetail, loadListings } from '../src/services/listings.ts';
+import { session } from '../src/services/session.ts';
+import {
+  createListing,
+  deleteListing,
+  loadDetail,
+  loadListings,
+  loadSellerListings,
+  markSold,
+  updateListing,
+} from '../src/services/listings.ts';
 import { shopping } from '../src/services/shopping.ts';
+import { serve as serveApi, signIn } from './support/server.mjs';
 const { signal } = new globalThis.AbortController();
 const sample = {
   id: 'a',
@@ -75,16 +84,59 @@ test('details handle missing listings, failures and optional suggestions', async
   await assert.rejects(loadDetail('a', signal));
   await assert.rejects(loadListings('', signal));
 });
-test('demo purchases survive reloads and demo listings need no request', async (t) => {
+test('demo purchases survive reloads', async (t) => {
   serve(t, { '/listings?': page([sample]) });
-  session.google();
+  await signIn(1);
   const [item] = (await loadListings('', signal)).items;
   assert.ok(shopping.confirm([item], { delivery: 'pickup', payment: 'cash' }));
   assert.equal((await loadListings('', signal)).items[0].sold, true);
-  const own = { ...item, id: 'own', owner: session.snapshot().email };
-  assert.ok(catalog.save(own));
-  t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected request'));
-  assert.equal((await loadDetail('own', signal)).listing, own);
-  // Server sellers never expose the placeholder demo phone number.
-  assert.equal(session.contact(item.owner), undefined);
+});
+test('owners create, edit, sell and delete listings through the API', async () => {
+  await signIn(7);
+  const own = { ...sample, id: 'own' };
+  const input = {
+    title: 'Učbenik',
+    description: 'Opis',
+    price: 12.5,
+    category: 'Učbeniki in študijsko gradivo',
+    condition: 'newItem',
+    location: 'Ljubljana',
+  };
+  const calls = serveApi({
+    'POST /listings': [201, own],
+    'PATCH /listings/own': [200, { ...own, sold: true }],
+    'DELETE /listings/own': [204],
+  });
+  const created = await createListing(input);
+  assert.equal(created.owner, session.snapshot().owner);
+  assert.equal(calls[0].token, 'Bearer t7');
+  assert.deepEqual(calls[0].body, {
+    ...input,
+    category: 'books',
+    condition: 'new',
+  });
+  await updateListing('own', input);
+  assert.equal((await markSold('own')).sold, true);
+  assert.deepEqual(calls[2].body, { sold: true });
+  await deleteListing('own');
+  assert.ok(!catalog.snapshot().some((item) => item.id === 'own'));
+  session.logout();
+});
+test('a failed change keeps the listing', async () => {
+  await signIn(1);
+  catalog.receive([{ id: 'kept' }]);
+  serveApi({ 'DELETE /listings/kept': [403, {}] });
+  await assert.rejects(deleteListing('kept'));
+  assert.ok(catalog.snapshot().some((item) => item.id === 'kept'));
+});
+test('a profile loads every page of its listings', async (t) => {
+  serve(t, {
+    '/listings?seller=7&page=1': page([sample], 1, 2),
+    '/listings?seller=7&page=2': page([{ ...sample, id: 'c' }], 2, 2),
+  });
+  const items = await loadSellerListings('7', signal);
+  assert.deepEqual(
+    items.map((item) => item.id),
+    ['a', 'c'],
+  );
 });

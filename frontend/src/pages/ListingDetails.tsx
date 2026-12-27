@@ -1,6 +1,5 @@
 import { PurchaseActions } from './Shopping';
 import { Favorite } from '../components/Favorite';
-import { session } from '../services/demo';
 import { useCatalog } from '../hooks/useCatalog';
 import { useRemote } from '../hooks/useRemote';
 import { loadDetail } from '../services/listings';
@@ -39,7 +38,7 @@ const dateFormat = (language: string) =>
     timeZone: 'Europe/Ljubljana',
   });
 
-function SellerPanel({ seller, owner }: { seller: string; owner?: string }) {
+function SellerPanel({ seller }: { seller: string }) {
   const { t } = useTranslation();
   const user = useUser();
   const [open, setOpen] = useState(false);
@@ -74,7 +73,7 @@ function SellerPanel({ seller, owner }: { seller: string; owner?: string }) {
       >
         {user ? (
           <p>
-            {t('phone')} · {session.contact(owner) || t('noPhone')}
+            {t('phone')} · {t('noPhone')}
           </p>
         ) : (
           <>
@@ -202,12 +201,12 @@ export function ListingDetails() {
               {t(state.published ? 'listingPublished' : 'saved')}
             </p>
           )}
-          {viewer && viewer.email === listing.owner ? (
+          {viewer && viewer.owner === listing.owner ? (
             <Button to={'/oglasi/' + id + '/uredi'}>{t('edit')}</Button>
           ) : (
             <>
               <PurchaseActions key={listing.id} item={listing} />
-              <SellerPanel owner={listing.owner} seller={listing.seller} />
+              <SellerPanel seller={listing.seller} />
             </>
           )}
           {reports.has(listing.id) ? (

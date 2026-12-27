@@ -113,12 +113,18 @@ export function LoadingSpinner() {
     </span>
   );
 }
-export function LoadError({ retry }: { retry: () => void }) {
+export function LoadError({
+  retry,
+  message = 'loadError',
+}: {
+  retry: () => void;
+  message?: string;
+}) {
   const { t } = useTranslation();
   return (
     <div className="grid justify-items-center gap-4 py-16 text-center">
       <p role="alert" className="text-error">
-        {t('loadError')}
+        {t(message)}
       </p>
       <Button onClick={retry}>{t('tryAgain')}</Button>
     </div>

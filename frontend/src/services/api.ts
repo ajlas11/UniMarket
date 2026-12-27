@@ -7,11 +7,28 @@ export class ApiError extends Error {
     this.status = status;
   }
 }
-export async function getJson<T>(
+export type RequestOptions = {
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  token?: string;
+  signal?: AbortSignal;
+};
+export async function request<T>(
   path: string,
-  signal: AbortSignal,
+  { method = 'GET', body, token, signal }: RequestOptions = {},
 ): Promise<T> {
-  const response = await fetch(baseUrl + path, { signal });
+  const timeout = AbortSignal.timeout(10_000);
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const response = await fetch(baseUrl + path, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+  });
   if (!response.ok) throw new ApiError(response.status);
-  return response.json();
+  return response.status === 204 ? (undefined as T) : response.json();
 }
+export const getJson = <T>(path: string, signal: AbortSignal) =>
+  request<T>(path, { signal });

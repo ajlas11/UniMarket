@@ -1,8 +1,7 @@
 import type { Listing } from '../types/marketplace';
-import { session } from './demo.ts';
-// Listings seen in this tab: loaded from the API or published in the demo.
+import { session } from './session.ts';
+// Listings loaded from the API in this tab.
 let items: Listing[] = [];
-const remote = new Set<string>();
 const purchased = new Set<string>();
 const listeners = new Set<() => void>();
 function update(next: Listing[]) {
@@ -11,7 +10,7 @@ function update(next: Listing[]) {
 }
 export function canPurchase(item: Listing) {
   const buyer = session.snapshot();
-  return !item.sold && (!buyer || item.owner !== buyer.email);
+  return !item.sold && (!buyer || item.owner !== buyer.owner);
 }
 export const catalog = {
   snapshot: () => items,
@@ -21,7 +20,6 @@ export const catalog = {
       listeners.delete(fn);
     };
   },
-  isRemote: (id: string) => remote.has(id),
   /** Stores listings from the API and returns their current versions. */
   receive(incoming: readonly Listing[]) {
     const next = new Map(items.map((item) => [item.id, item]));
@@ -31,7 +29,6 @@ export const catalog = {
         ? { ...listing, sold: true }
         : listing;
       const known = next.get(item.id);
-      remote.add(item.id);
       // Keep unchanged objects because checkout compares listing versions.
       if (known && JSON.stringify(known) === JSON.stringify(item)) return known;
       next.set(item.id, item);
@@ -40,32 +37,6 @@ export const catalog = {
     if (received.some((item) => !items.includes(item)))
       update([...next.values()]);
     return received;
-  },
-  refreshSeller() {
-    const user = session.snapshot();
-    if (user)
-      update(
-        items.map((item) =>
-          item.owner === user.email ? { ...item, seller: user.name } : item,
-        ),
-      );
-  },
-  save(item: Listing) {
-    const user = session.snapshot();
-    const existing = items.find((i) => i.id === item.id);
-    if (
-      !user ||
-      item.owner !== user.email ||
-      (existing &&
-        (existing.owner !== user.email || (existing.sold && !item.sold)))
-    )
-      return false;
-    update(
-      existing
-        ? items.map((i) => (i === existing ? item : i))
-        : [item, ...items],
-    );
-    return true;
   },
   purchase(reviewed: readonly Listing[]) {
     const ids = new Set(reviewed.map((item) => item.id));
@@ -83,12 +54,10 @@ export const catalog = {
     );
     return true;
   },
+  /** Forgets a listing that no longer exists on the server. */
   remove(id: string) {
-    const owner = session.snapshot()?.email;
-    if (!owner || !items.some((i) => i.id === id && i.owner === owner))
-      return false;
-    update(items.filter((i) => i.id !== id));
-    return true;
+    if (items.some((item) => item.id === id))
+      update(items.filter((item) => item.id !== id));
   },
 };
 export function validImages(

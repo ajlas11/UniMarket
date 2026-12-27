@@ -1,12 +1,24 @@
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Button, Input, EmptyState } from '../components/ui';
+import {
+  Button,
+  EmptyState,
+  Input,
+  LoadError,
+  LoadingSpinner,
+} from '../components/ui';
 import { ProductGallery } from '../components/ProductGallery';
 import { categories, categoryKey } from '../mocks/marketplace';
-import { useCatalog } from '../hooks/useCatalog';
+import { useRemote } from '../hooks/useRemote';
 import { useUser } from '../hooks/useUser';
-import { catalog, readImage, validImages } from '../services/catalog';
+import {
+  createListing,
+  deleteListing,
+  loadListing,
+  maxPrice,
+  updateListing,
+} from '../services/listings';
 import { priceError } from '../services/marketplace';
 import { euros } from '../services/price';
 import type { Listing } from '../types/marketplace';
@@ -14,9 +26,16 @@ import type { Listing } from '../types/marketplace';
 export function Editor() {
   const { id } = useParams();
   const { t } = useTranslation();
-  const item = useCatalog().find((i) => i.id === id);
+  const { data: item, loading, error, retry } = useRemote(loadListing, id);
   const user = useUser();
-  if (id && (!item || item.owner !== user?.email))
+  if (loading)
+    return (
+      <div className="grid place-items-center py-16">
+        <LoadingSpinner />
+      </div>
+    );
+  if (error) return <LoadError retry={retry} />;
+  if (id && (!item || item.owner !== user?.owner))
     return <EmptyState>{t('listingMissing')}</EmptyState>;
   return <ListingForm key={id ?? 'create'} item={item} />;
 }
@@ -26,21 +45,22 @@ function ListingForm({ item }: { item?: Listing }) {
   const navigate = useNavigate();
   const dialog = useRef<HTMLDialogElement>(null);
   const [free, setFree] = useState(item?.price === 0);
-  const [images, setImages] = useState(
-    item
-      ? [{ image: item.image, alt: item.alt }, ...(item.additionalImages ?? [])]
-      : [],
-  );
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<Listing>();
-  function finish(success: boolean, to: string) {
-    if (success)
+  async function run(action: () => Promise<string>) {
+    setBusy(true);
+    setError('');
+    try {
+      const to = await action();
       navigate(to, {
         replace: true,
         state: { saved: true, published: !item, deleted: to === '/profil' },
       });
-    else setError('failure');
+    } catch {
+      setError('failure');
+      setBusy(false);
+    }
   }
   return (
     <section className="panel max-w-2xl">
@@ -61,25 +81,25 @@ function ListingForm({ item }: { item?: Listing }) {
             return setError('requiredFields');
           if (
             priceError({ min: price, max: '', kategorija: '' }) ||
+            Number(price) > maxPrice ||
             (!free && Number(price) === 0)
           )
             return setError(Number(price) === 0 ? 'positive' : 'invalidPrice');
-          if (!images.length) return setError('photos');
           setError('');
           setPreview({
             ...item,
-            id: item?.id ?? crypto.randomUUID(),
+            id: item?.id ?? '',
             title,
             description,
             location,
             category,
             price: Number(price),
             condition: read('condition') === 'used' ? 'used' : 'newItem',
-            seller: user.name,
-            owner: user.email,
+            seller: user.firstName,
+            owner: user.owner,
             createdAt: item?.createdAt ?? new Date().toISOString(),
-            ...images[0],
-            additionalImages: images.slice(1),
+            image: item?.image ?? '',
+            alt: item?.alt ?? 'noImage',
           });
         }}
       >
@@ -162,56 +182,15 @@ function ListingForm({ item }: { item?: Listing }) {
             />
             {t('free')}
           </label>
-          <label className="relative cursor-pointer rounded-xl border border-dashed border-forest p-4 bg-cream focus-within:ring">
-            {t('photos')}
-            <input
-              className="absolute inset-0 w-full opacity-0"
-              disabled={busy}
-              type="file"
-              multiple
-              accept="image/jpeg,image/png"
-              onChange={async (e) => {
-                const files = Array.from(e.target.files ?? []);
-                e.target.value = '';
-                if (!validImages(files, images.length))
-                  return setError('photos');
-                setBusy(true);
-                try {
-                  const added = await Promise.all(files.map(readImage));
-                  setImages((prev) => [...prev, ...added]);
-                  setError('');
-                } catch {
-                  setError('photos');
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            />
-          </label>
-          <div className="flex flex-wrap gap-3">
-            {images.map((photo, index) => (
-              <button
-                type="button"
-                className="text-xs underline"
-                key={index}
-                onClick={() => setImages(images.filter((_, i) => i !== index))}
-              >
-                <img
-                  className="size-24 rounded-xl object-cover"
-                  alt=""
-                  src={photo.image}
-                />
-                {t('removePhoto')} {index + 1}
-              </button>
-            ))}
-          </div>
+          <p className="rounded-xl bg-cream p-4 text-sm">{t('photosSoon')}</p>
           <Button disabled={busy} type="submit">
-            {t(busy ? 'loading' : 'preview')}
+            {t('preview')}
           </Button>
           {item && (
             <button
               type="button"
               className="min-h-11 text-error"
+              disabled={busy}
               onClick={() => dialog.current?.showModal()}
             >
               {t('delete')}
@@ -233,13 +212,33 @@ function ListingForm({ item }: { item?: Listing }) {
           </p>
           <p className="whitespace-pre-line">{preview.description}</p>
           <Button
+            disabled={busy}
             onClick={() =>
-              finish(catalog.save(preview), '/oglasi/' + preview.id)
+              run(async () => {
+                const { title, description, price } = preview;
+                const { category, condition, location } = preview;
+                const input = {
+                  title,
+                  description,
+                  price,
+                  category,
+                  condition,
+                  location,
+                };
+                const saved = item
+                  ? await updateListing(item.id, input)
+                  : await createListing(input);
+                return '/oglasi/' + saved.id;
+              })
             }
           >
-            {t(item ? 'save' : 'post')}
+            {t(busy ? 'loading' : item ? 'save' : 'post')}
           </Button>
-          <Button variant="accent" onClick={() => setPreview(undefined)}>
+          <Button
+            variant="accent"
+            disabled={busy}
+            onClick={() => setPreview(undefined)}
+          >
             {t('edit')}
           </Button>
         </>
@@ -259,7 +258,10 @@ function ListingForm({ item }: { item?: Listing }) {
               variant="accent"
               onClick={() => {
                 dialog.current?.close();
-                finish(catalog.remove(item.id), '/profil');
+                void run(async () => {
+                  await deleteListing(item.id);
+                  return '/profil';
+                });
               }}
             >
               {t('delete')}

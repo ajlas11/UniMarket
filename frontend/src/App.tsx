@@ -15,6 +15,7 @@ const pages = {
   pomoc: 'help',
   pogoji: 'terms',
   zasebnost: 'privacy',
+  pozabljeno: 'forgot',
 };
 function Placeholder({ title }: { title: string }) {
   const { t } = useTranslation();
@@ -43,15 +44,6 @@ export function App() {
         <Route
           path="registracija"
           element={<Account key="register" mode="register" />}
-        />
-        <Route path="potrdi" element={<Account key="verify" mode="verify" />} />
-        <Route
-          path="pozabljeno"
-          element={<Account key="forgot" mode="forgot" />}
-        />
-        <Route
-          path="ponastavi"
-          element={<Account key="reset" mode="reset" />}
         />
         <Route path="kosarica" element={<ShoppingPage />} />
         <Route element={<Protected />}>

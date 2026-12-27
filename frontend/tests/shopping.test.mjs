@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { catalog } from '../src/services/catalog.ts';
 import { listings } from '../src/mocks/marketplace.ts';
-import { session } from '../src/services/demo.ts';
+import { session } from '../src/services/session.ts';
 import { shopping, total } from '../src/services/shopping.ts';
+import { signIn } from './support/server.mjs';
 
 catalog.receive(listings);
 const pickup = { delivery: 'pickup', payment: 'cash' };
@@ -20,14 +21,14 @@ test('guest cart rejects duplicates, supports removal and requires sign-in to co
   assert.deepEqual(shopping.snapshot().cart, []);
   assert.equal(total([{ price: 0.1 }, { price: 0.2 }]), 0.3);
 });
-test('guest items merge once, direct purchases preserve unrelated items and history is private', () => {
-  session.google();
+test('guest items merge once, direct purchases preserve unrelated items and history is private', async () => {
+  await signIn(1);
   shopping.add('books');
   session.logout();
   assert.equal(shopping.snapshot().cart.length, 0);
   shopping.add('books');
   shopping.add('bag');
-  session.google();
+  await signIn(1);
   assert.equal(shopping.snapshot().cart.length, 2);
   const item = find('bag');
   assert.equal(shopping.confirm([], pickup), undefined);
@@ -49,56 +50,37 @@ test('guest items merge once, direct purchases preserve unrelated items and hist
   assert.deepEqual(shopping.snapshot().orders, []);
 });
 test('owner, stale price, removed and sold listings block entire orders; free claims retain receipts', async () => {
-  const email = 'seller@example.test';
-  await session.submit('register', email, '12345678', '12345678');
-  await session.submit('verify', '', '', '');
-  const free = { ...find('books'), owner: email, id: 'gift', price: 0 };
+  const free = { ...find('books'), owner: 'user-3', id: 'gift', price: 0 };
   const paid = { ...free, id: 'paid', price: 5 };
-  catalog.save(free);
-  catalog.save(paid);
+  catalog.receive([free, paid]);
+  await signIn(3);
   assert.equal(shopping.add(free.id), false);
   assert.equal(shopping.confirm([free], pickup), undefined);
-  session.logout();
-  session.google();
+  await signIn(1);
   shopping.add(free.id);
   shopping.add(paid.id);
-  session.logout();
-  await session.submit('login', email, '12345678', '');
   const changed = { ...paid, price: 8 };
-  catalog.save(changed);
-  session.logout();
-  session.google();
+  catalog.receive([changed]);
   assert.equal(shopping.confirm([free, paid], pickup), undefined);
   assert.equal(shopping.snapshot().cart.length, 2);
   assert.equal(find(free.id), free);
-  session.logout();
-  await session.submit('login', email, '12345678', '');
-  catalog.save({ ...changed, sold: true });
-  session.logout();
-  session.google();
+  catalog.receive([{ ...changed, sold: true }]);
   assert.equal(shopping.confirm([free, find('paid')], pickup), undefined);
-  session.logout();
-  await session.submit('login', email, '12345678', '');
   catalog.remove('paid');
-  session.logout();
-  session.google();
   assert.equal(shopping.confirm([free, changed], pickup), undefined);
   shopping.remove('paid');
   assert.ok(shopping.confirm([free], pickup));
   assert.equal(find('gift').sold, true);
-  const receipt = shopping.snapshot().orders[0];
-  assert.equal(total(receipt.products), 0);
-  session.logout();
-  await session.submit('login', email, '12345678', '');
+  assert.equal(total(shopping.snapshot().orders[0].products), 0);
+  await signIn(3);
   assert.equal(shopping.snapshot().orders.length, 0);
   catalog.remove('gift');
-  session.logout();
-  session.google();
+  await signIn(1);
   assert.equal(shopping.snapshot().orders[0].products[0].title, free.title);
   session.logout();
 });
-test('multi-item checkout marks all items sold and clears the cart', () => {
-  session.google();
+test('multi-item checkout marks all items sold and clears the cart', async () => {
+  await signIn(1);
   const items = [find('books'), find('headphones')];
   items.forEach((item) => shopping.add(item.id));
   assert.ok(shopping.confirm(items, pickup));
@@ -109,16 +91,14 @@ test('multi-item checkout marks all items sold and clears the cart', () => {
 });
 
 test('a second buyer with an existing cart cannot repurchase sold items', async () => {
-  const email = 'second@example.test';
-  await session.submit('register', email, '12345678', '12345678');
-  await session.submit('verify', '', '', '');
+  await signIn(2);
   const item = find('lamp');
   assert.equal(shopping.add(item.id), true);
   session.logout();
-  session.google();
+  await signIn(1);
   assert.ok(shopping.confirm([item], pickup));
   session.logout();
-  await session.submit('login', email, '12345678', '');
+  await signIn(2);
   assert.equal(shopping.snapshot().cart[0].id, item.id);
   assert.equal(shopping.confirm([item], pickup), undefined);
   assert.equal(shopping.confirm([find(item.id)], pickup), undefined);

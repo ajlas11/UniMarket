@@ -2,8 +2,8 @@ import { categories } from '../mocks/marketplace.ts';
 import type { Listing } from '../types/marketplace';
 import { ApiError, baseUrl, getJson } from './api.ts';
 import { catalog } from './catalog.ts';
-import { findListing, relatedListings } from './listingDetails.ts';
 import type { Criteria } from './marketplace';
+import { ownerKey, session } from './session.ts';
 
 export type ApiListing = {
   id: string;
@@ -32,9 +32,10 @@ export type ListingPage = {
 };
 export type ListingDetail = { listing?: Listing; related: Listing[] };
 
-const maxPrice = 1_000_000;
+export const maxPrice = 1_000_000;
 const maxPage = 1_000_000;
 const slug = (key: string) => key.replace('categories.', '');
+const listingPath = (id: string) => '/listings/' + encodeURIComponent(id);
 
 export function toListing(item: ApiListing): Listing {
   const [cover, ...others] = item.images.map(({ url, alt }) => ({
@@ -56,8 +57,7 @@ export function toListing(item: ApiListing): Listing {
     alt: cover?.alt ?? 'noImage',
     additionalImages: others,
     seller: item.seller.name,
-    // Demo accounts use emails, so server sellers never match one.
-    owner: 'user-' + item.seller.id,
+    owner: ownerKey(item.seller.id),
     createdAt: item.createdAt,
   };
 }
@@ -82,17 +82,13 @@ export function listingQuery(criteria: Criteria): string | undefined {
   ).toString();
 }
 
-const withTimeout = (signal: AbortSignal) =>
-  AbortSignal.any([signal, AbortSignal.timeout(10_000)]);
-
 export async function loadListings(
   query: string | undefined,
   signal: AbortSignal,
 ): Promise<ListingPage> {
   if (query === undefined) return { items: [], total: 0, current: 1, pages: 1 };
   const params = new URLSearchParams(query);
-  const request = () =>
-    getJson<ApiPage>('/listings?' + params, withTimeout(signal));
+  const request = () => getJson<ApiPage>('/listings?' + params, signal);
   let result = await request();
   if (result.page > result.pages && result.pages > 0) {
     params.set('page', String(result.pages));
@@ -106,38 +102,78 @@ export async function loadListings(
   };
 }
 
+/** Returns undefined when the listing does not exist. */
+export async function loadListing(
+  id: string | undefined,
+  signal: AbortSignal,
+): Promise<Listing | undefined> {
+  if (!id) return undefined;
+  try {
+    const item = await getJson<ApiListing>(listingPath(id), signal);
+    return catalog.receive([toListing(item)])[0];
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 404) throw error;
+    catalog.remove(id);
+    return undefined;
+  }
+}
+
 export async function loadDetail(
   id: string | undefined,
   signal: AbortSignal,
 ): Promise<ListingDetail> {
-  const items = catalog.snapshot();
-  const known = findListing(items, id);
-  // Listings published in the demo editor exist only in this tab.
-  if (known && !catalog.isRemote(known.id))
-    return {
-      listing: known,
-      related: relatedListings(
-        items.filter((item) => !item.sold),
-        known,
-      ),
-    };
   if (!id) return { related: [] };
-  const path = '/listings/' + encodeURIComponent(id);
-  try {
-    const [listing, related] = await Promise.all([
-      getJson<ApiListing>(path, withTimeout(signal)),
-      // Suggestions are optional and must not hide the listing.
-      getJson<ApiListing[]>(path + '/related', withTimeout(signal)).catch(
-        () => [],
-      ),
-    ]);
-    const [current, ...others] = catalog.receive(
-      [listing, ...related].map(toListing),
-    );
-    return { listing: current, related: others };
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404)
-      return { related: [] };
-    throw error;
-  }
+  const [listing, related] = await Promise.all([
+    loadListing(id, signal),
+    // Suggestions are optional and must not hide the listing.
+    getJson<ApiListing[]>(listingPath(id) + '/related', signal).catch(() => []),
+  ]);
+  return { listing, related: catalog.receive(related.map(toListing)) };
+}
+
+/** Loads all active and sold listings of one seller. */
+export async function loadSellerListings(
+  seller: string,
+  signal: AbortSignal,
+): Promise<Listing[]> {
+  const load = (page: number) =>
+    getJson<ApiPage>('/listings?seller=' + seller + '&page=' + page, signal);
+  const first = await load(1);
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(0, first.pages - 1) }, (_, i) => load(i + 2)),
+  );
+  return catalog.receive(
+    [first, ...rest].flatMap(({ items }) => items).map(toListing),
+  );
+}
+
+export type ListingInput = Pick<
+  Listing,
+  'title' | 'description' | 'price' | 'category' | 'condition' | 'location'
+>;
+function toApiInput({ category, condition, ...input }: ListingInput) {
+  const key = categories.find(({ label }) => label === category)?.key;
+  return {
+    ...input,
+    category: key ? slug(key) : category,
+    condition: condition === 'newItem' ? 'new' : 'used',
+  };
+}
+async function send(
+  method: 'POST' | 'PATCH',
+  path: string,
+  body: object,
+): Promise<Listing> {
+  const item = await session.request<ApiListing>(path, { method, body });
+  return catalog.receive([toListing(item)])[0];
+}
+export const createListing = (input: ListingInput) =>
+  send('POST', '/listings', toApiInput(input));
+export const updateListing = (id: string, input: ListingInput) =>
+  send('PATCH', listingPath(id), toApiInput(input));
+export const markSold = (id: string) =>
+  send('PATCH', listingPath(id), { sold: true });
+export async function deleteListing(id: string) {
+  await session.request<void>(listingPath(id), { method: 'DELETE' });
+  catalog.remove(id);
 }
