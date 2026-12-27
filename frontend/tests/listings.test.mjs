@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { catalog } from '../src/services/catalog.ts';
+import { photosOf, removedPositions } from '../src/services/images.ts';
 import { session } from '../src/services/session.ts';
 import {
   createListing,
@@ -10,6 +11,7 @@ import {
   loadSellerListings,
   markSold,
   updateListing,
+  uploadImages,
 } from '../src/services/listings.ts';
 import { shopping } from '../src/services/shopping.ts';
 import { serve as serveApi, signIn } from './support/server.mjs';
@@ -120,6 +122,29 @@ test('owners create, edit, sell and delete listings through the API', async () =
   assert.deepEqual(calls[2].body, { sold: true });
   await deleteListing('own');
   assert.ok(!catalog.snapshot().some((item) => item.id === 'own'));
+  session.logout();
+});
+test('images upload as files and removals run from the last position', async () => {
+  await signIn(7);
+  const images = ['0', '1', '2'].map((n) => ({
+    url: `/uploads/a/${n}.jpg`,
+    alt: '',
+  }));
+  const calls = serveApi({
+    'POST /listings/a/images': [200, { ...sample, images }],
+  });
+  const file = new globalThis.File(['x'], 'x.jpg', { type: 'image/jpeg' });
+  const saved = await uploadImages('a', [file, file]);
+  assert.equal(calls[0].token, 'Bearer t7');
+  assert.equal(calls[0].body.getAll('images').length, 2);
+  const photos = photosOf(saved);
+  assert.equal(photos.length, 3);
+  assert.deepEqual(removedPositions(saved, photos), []);
+  assert.deepEqual(
+    removedPositions(saved, [photos[1], { image: 'data:', alt: '', file }]),
+    [2, 0],
+  );
+  assert.deepEqual(photosOf({ image: '' }), []);
   session.logout();
 });
 test('a failed change keeps the listing', async () => {

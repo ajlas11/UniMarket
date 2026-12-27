@@ -4,6 +4,7 @@ import {
   deleteListing,
   findListings,
   getCategories,
+  getContact,
   getListing,
   getRelatedListings,
   updateListing,
@@ -25,6 +26,9 @@ export const detail: WithId = async (request, response) => {
 };
 export const related: WithId = async (request, response) => {
   response.json(await getRelatedListings(request.params.id));
+};
+export const contact: WithId = async (request, response) => {
+  response.json(await getContact(request.params.id, response.locals.userId));
 };
 export const create: RequestHandler = async (request, response) => {
   const input = parseListingInput(request.body);

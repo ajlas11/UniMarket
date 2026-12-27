@@ -60,29 +60,3 @@ export const catalog = {
       update(items.filter((item) => item.id !== id));
   },
 };
-export function validImages(
-  files: Pick<File, 'type' | 'size'>[],
-  count: number,
-) {
-  return (
-    files.length + count <= 5 &&
-    files.every(
-      (f) =>
-        ['image/jpeg', 'image/png'].includes(f.type) &&
-        f.size > 0 &&
-        f.size <= 5 * 1024 * 1024,
-    )
-  );
-}
-export async function readImage(file: File) {
-  const image = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-  const photo = new Image();
-  photo.src = image;
-  await photo.decode();
-  return { image, alt: 'image' };
-}

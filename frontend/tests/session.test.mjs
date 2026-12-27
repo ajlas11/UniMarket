@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validImages } from '../src/services/catalog.ts';
+import { validImages } from '../src/services/images.ts';
 import { account, credentials, serve, signIn } from './support/server.mjs';
 const stored = new Map([['unimarket.token', 'old']]);
 Object.defineProperty(globalThis, 'localStorage', {
@@ -66,6 +66,22 @@ test('server answers become readable messages', async () => {
     assert.equal(await session.submit('login', credentials(1)), message);
     assert.equal(session.snapshot(), undefined);
   }
+});
+test('profile changes update the signed-in account', async () => {
+  const user = { ...account(1), firstName: 'Eva', phone: '040 123 456' };
+  const calls = serve({
+    'POST /auth/login': [200, { token: 't', user: account(1) }],
+    'PATCH /users/me': [200, { user }],
+  });
+  await session.submit('login', credentials(1));
+  await session.update({
+    firstName: 'Eva',
+    lastName: '1',
+    phone: '040 123 456',
+  });
+  assert.equal(calls[1].token, 'Bearer t');
+  assert.equal(session.snapshot().phone, '040 123 456');
+  session.logout();
 });
 test('favorites belong to one account', async () => {
   const { session: shared } = await import('../src/services/session.ts');

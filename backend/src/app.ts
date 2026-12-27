@@ -5,6 +5,8 @@ import { healthRouter } from './routes/health.js';
 import { listingsRouter } from './routes/listings.js';
 import { categoriesRouter } from './routes/categories.js';
 import { authRouter } from './routes/auth.js';
+import { usersRouter } from './routes/users.js';
+import { uploadsDirectory } from './config/uploads.js';
 import { notFound, handleError } from './middleware/errors.js';
 export const app = express();
 app.use(cors({ origin: frontendOrigin }));
@@ -13,5 +15,18 @@ app.use('/api/health', healthRouter);
 app.use('/api/listings', listingsRouter);
 app.use('/api/categories', categoriesRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/users', usersRouter);
+// File names are random and never reused, so browsers can cache them.
+app.use(
+  '/uploads',
+  express.static(uploadsDirectory, {
+    index: false,
+    immutable: true,
+    maxAge: '30d',
+    setHeaders: (response) => {
+      response.setHeader('X-Content-Type-Options', 'nosniff');
+    },
+  }),
+);
 app.use(notFound);
 app.use(handleError);

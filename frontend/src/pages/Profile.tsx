@@ -5,10 +5,12 @@ import { useLocation } from 'react-router-dom';
 import {
   Button,
   EmptyState,
+  Input,
   LoadError,
   LoadingSpinner,
 } from '../components/ui';
 import { ListingCard } from '../components/ListingCard';
+import { ApiError } from '../services/api';
 import { findListing } from '../services/listingDetails';
 import { loadSellerListings, markSold } from '../services/listings';
 import { session } from '../services/session';
@@ -50,6 +52,23 @@ export function Profile() {
   const items = (own.data ?? [])
     .map((item) => findListing(listings, item.id) ?? item)
     .filter((item) => !!item.sold === sold);
+  async function saveProfile(data: FormData) {
+    const read = (key: string) => String(data.get(key) ?? '').trim();
+    const [firstName, lastName, phone] = ['firstName', 'lastName', 'phone'].map(
+      read,
+    );
+    if (!firstName || !lastName) return setMessage('badProfile');
+    setBusy('profile');
+    try {
+      await session.update({ firstName, lastName, phone: phone || null });
+      setMessage('saved');
+    } catch (error) {
+      const invalid = error instanceof ApiError && error.status === 400;
+      setMessage(invalid ? 'badProfile' : 'failure');
+    } finally {
+      setBusy('');
+    }
+  }
   async function sell(id: string) {
     setBusy(id);
     try {
@@ -76,18 +95,49 @@ export function Profile() {
             {t('logout')}
           </button>
         </div>
-        <p className="wrap-anywhere">
-          <strong>
-            {user.firstName} {user.lastName}
-          </strong>
-          <br />
-          {user.email}
-        </p>
-        <Button variant="accent" to="/priljubljeni">
-          {t('favorites')}
-        </Button>
+        <p className="wrap-anywhere">{user.email}</p>
+        <form
+          className="grid gap-4 sm:grid-cols-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void saveProfile(new FormData(e.currentTarget));
+          }}
+        >
+          {(['firstName', 'lastName'] as const).map((name) => (
+            <label key={name}>
+              {t(name)}
+              <Input name={name} defaultValue={user[name]} maxLength={100} />
+            </label>
+          ))}
+          <label className="sm:col-span-2">
+            {t('phone')}
+            <Input
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              maxLength={20}
+              defaultValue={user.phone ?? ''}
+              aria-describedby="phone-hint"
+            />
+            <span id="phone-hint" className="text-sm font-normal text-muted">
+              {t('phoneHint')}
+            </span>
+          </label>
+          <Button type="submit" disabled={!!busy}>
+            {t('save')}
+          </Button>
+          <Button variant="accent" to="/priljubljeni">
+            {t('favorites')}
+          </Button>
+        </form>
         {message && (
-          <p role={message === 'failure' ? 'alert' : 'status'}>{t(message)}</p>
+          <p
+            role={
+              ['failure', 'badProfile'].includes(message) ? 'alert' : 'status'
+            }
+          >
+            {t(message)}
+          </p>
         )}
       </section>
       <section className="mt-10">

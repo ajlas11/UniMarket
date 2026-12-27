@@ -17,14 +17,16 @@ export async function request<T>(
   path: string,
   { method = 'GET', body, token, signal }: RequestOptions = {},
 ): Promise<T> {
-  const timeout = AbortSignal.timeout(10_000);
+  const form = body instanceof FormData;
+  // Uploads need more time on slow connections.
+  const timeout = AbortSignal.timeout(form ? 60_000 : 10_000);
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined && !form) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = 'Bearer ' + token;
   const response = await fetch(baseUrl + path, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: form || body === undefined ? body : JSON.stringify(body),
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
   if (!response.ok) throw new ApiError(response.status);

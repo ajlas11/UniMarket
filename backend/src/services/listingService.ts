@@ -1,3 +1,6 @@
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { uploadsDirectory } from '../config/uploads.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { prisma } from '../utils/prisma.js';
 import { HttpError } from '../utils/httpError.js';
@@ -78,7 +81,7 @@ async function findCategoryId(slug: string): Promise<number> {
   return category.id;
 }
 
-async function requireOwner(id: string, userId: number): Promise<void> {
+export async function requireOwner(id: string, userId: number): Promise<void> {
   const listing = uuidPattern.test(id)
     ? await prisma.listing.findUnique({
         where: { id },
@@ -157,6 +160,19 @@ export async function getRelatedListings(id: string): Promise<PublicListing[]> {
   return rows.map(toPublic);
 }
 
+/** Returns the seller's phone number to a signed-in user. */
+export async function getContact(id: string, userId: number) {
+  await getUserById(userId);
+  const listing = uuidPattern.test(id)
+    ? await prisma.listing.findUnique({
+        where: { id },
+        select: { seller: { select: { phone: true } } },
+      })
+    : null;
+  if (!listing) throw new HttpError(404, 'Oglas ne obstaja.');
+  return { phone: listing.seller.phone };
+}
+
 export async function createListing(
   userId: number,
   input: ListingInput,
@@ -206,4 +222,8 @@ export async function updateListing(
 export async function deleteListing(id: string, userId: number): Promise<void> {
   await requireOwner(id, userId);
   await prisma.listing.deleteMany({ where: { id, sellerId: userId } });
+  // The id is a validated UUID. A leftover file must not fail the request.
+  await rm(join(uploadsDirectory, id), { recursive: true, force: true }).catch(
+    console.error,
+  );
 }

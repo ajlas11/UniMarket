@@ -173,6 +173,19 @@ export const updateListing = (id: string, input: ListingInput) =>
   send('PATCH', listingPath(id), toApiInput(input));
 export const markSold = (id: string) =>
   send('PATCH', listingPath(id), { sold: true });
+export function uploadImages(id: string, files: readonly File[]) {
+  const body = new FormData();
+  for (const file of files) body.append('images', file);
+  return send('POST', listingPath(id) + '/images', body);
+}
+export const deleteImage = (id: string, position: number) =>
+  session.request<void>(listingPath(id) + '/images/' + position, {
+    method: 'DELETE',
+  });
+export const loadContact = (id: string, signal: AbortSignal) =>
+  session.request<{ phone: string | null }>(listingPath(id) + '/contact', {
+    signal,
+  });
 export async function deleteListing(id: string) {
   await session.request<void>(listingPath(id), { method: 'DELETE' });
   catalog.remove(id);

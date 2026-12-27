@@ -8,7 +8,7 @@ export function serve(routes) {
       method,
       path,
       token: headers?.Authorization,
-      body: body && JSON.parse(body),
+      body: typeof body === 'string' ? JSON.parse(body) : body,
     });
     const route = routes[method + ' ' + path] ?? [404, {}];
     const [status, data] = typeof route === 'function' ? await route() : route;
@@ -24,6 +24,7 @@ export const account = (id) => ({
   email: `user${id}@example.test`,
   firstName: 'User',
   lastName: String(id),
+  phone: null,
 });
 export const credentials = (id, changes) => ({
   email: `user${id}@example.test`,

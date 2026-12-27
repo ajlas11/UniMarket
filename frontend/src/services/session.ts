@@ -4,6 +4,7 @@ type ApiUser = {
   email: string;
   firstName: string;
   lastName: string;
+  phone: string | null;
 };
 export type User = ApiUser & {
   /** Matches the owner of listings loaded from the API. */
@@ -128,6 +129,13 @@ export const session = {
         { 400: 'invalid', 401: 'unknown', 409: 'duplicate' }[code] ?? 'failure'
       );
     }
+  },
+  async update(input: Pick<ApiUser, 'firstName' | 'lastName' | 'phone'>) {
+    const { user } = await session.request<{ user: ApiUser }>('/users/me', {
+      method: 'PATCH',
+      body: input,
+    });
+    if (current?.id === user.id) publish('ready', user);
   },
   toggle(id: string) {
     if (!current) return;

@@ -47,6 +47,7 @@ Returns 201 with the token and user. Returns 400 for missing or invalid fields a
     "email": "ana.novak@student.uni-lj.si",
     "firstName": "Ana",
     "lastName": "Novak",
+    "phone": null,
     "createdAt": "2026-12-17T22:00:00.000Z"
   }
 }
@@ -60,6 +61,12 @@ Body `{ "email": "...", "password": "..." }`. Returns 200 with the same shape as
 
 Requires the Bearer token. Returns 200 with `{ "user": { ... } }` or 401 if the token is missing, invalid or expired, or the user no longer exists. Logout is handled on the client by discarding the token.
 
+### Profile
+
+#### PATCH /users/me
+
+Requires the Bearer token. Accepts any of `firstName`, `lastName` (1–100 characters) and `phone` (6 to 20 characters: digits, spaces, `()-` and a leading `+`; `null` or an empty string removes it). Returns 200 with `{ "user": { ... } }` in the same shape as registration, 400 or 401. Other fields are ignored.
+
 ### Marketplace listings
 
 Listings are stored in PostgreSQL. 🔒 marks routes that require the Bearer token and return 401 without it. Only the seller can change or delete a listing. Other signed-in users receive 403.
@@ -72,7 +79,10 @@ Listings are stored in PostgreSQL. 🔒 marks routes that require the Bearer tok
 | GET | `/listings/:id/related` | 200 with an array of up to 4 other active listings from the same category, or 404. |
 | POST | `/listings` 🔒 | Requires `title`, `description`, `price`, `category` (slug), `condition` and `location`. Returns 201 with the listing or 400. |
 | PATCH | `/listings/:id` 🔒 | Accepts any of the create fields and `sold` (boolean). Returns 200 with the listing, 400, 403 or 404. |
-| DELETE | `/listings/:id` 🔒 | Returns 204, 403 or 404. |
+| DELETE | `/listings/:id` 🔒 | Also deletes the image files. Returns 204, 403 or 404. |
+| POST | `/listings/:id/images` 🔒 | `multipart/form-data` with 1 to 5 files in `images`. Appends them and returns 200 with the listing, 400, 403 or 404. |
+| DELETE | `/listings/:id/images/:position` 🔒 | Removes the image at a zero-based position in `images` and shifts later ones. Returns 204, 403 or 404. |
+| GET | `/listings/:id/contact` 🔒 | 200 with `{ "phone": "+386 40 123 456" }`, where `phone` is `null` if not set, or 404. |
 
 Text fields are trimmed and required. `title` and `location` allow 120 characters and `description` 5000. `price` is a number of euros from 0 to 1,000,000 with up to two decimals. Zero means a giveaway. `condition` is `new` or `used`.
 
@@ -92,7 +102,9 @@ Text fields are trimmed and required. `title` and `location` allow 120 character
 }
 ```
 
-`seller.name` is the first name only. The last name, email and phone number are never included. `images` stays empty until uploads are implemented. The first image is the cover.
+`seller.name` is the first name only. The last name, email and phone number are never included. The first of `images` is the cover, for example `{ "url": "/uploads/<listing id>/<name>.jpg", "alt": "" }`. URLs are relative to the server origin, not to `/api`.
+
+Images must be JPEG or PNG, up to 5 MB each and 5 per listing. The server checks the content, limits the longer side to 1600 px and removes metadata such as GPS coordinates. If any file is invalid, none are stored.
 
 `GET /listings` query parameters are optional and combine:
 
@@ -122,19 +134,6 @@ Invalid prices, sorting, page or seller values return 400. An unknown category o
 - 🔒 marks endpoints that need a signed-in user. Without a session they return 401.
 - Errors keep the existing format `{ "error": "<Slovenian message>" }`. Status codes: 400 invalid input, 401 not signed in, 403 not the owner, 404 not found, 409 conflict (for example an email that already exists).
 
-### Proposed image management
-
-| Method | Path | Description |
-| --- | --- | --- |
-| POST   | `/listings/:id/images` 🔒           | Owner only. `multipart/form-data` field `images`: JPEG or PNG, at most 5 MB each and 5 per listing. Returns the updated listing   |
-| DELETE | `/listings/:id/images/:position` 🔒 | Owner only. Removes one image. Returns 204                                                                                        |
-
-### Proposed seller contact
-
-| Method | Path | Description |
-| --- | --- | --- |
-| GET    | `/listings/:id/contact` 🔒          | `{ "phone": "+386 …" }` of the seller; `phone` is `null` if not set                                                               |
-
 ## Proposed authentication extensions
 
 The team can retain Bearer JWTs and client-side logout or adopt the session-cookie flow below. No decision has been made. The following table describes the cookie proposal, including changes to existing routes. Email verification and password recovery are also proposals.
@@ -162,11 +161,10 @@ User object (only ever returned to that user):
 }
 ```
 
-## Proposed profile management and favorites
+## Proposed favorites
 
 | Method | Path                       | Description                                            |
 | ------ | -------------------------- | ------------------------------------------------------ |
-| PATCH  | `/users/me` 🔒             | Body `{ name, phone }`. Returns the updated user       |
 | GET    | `/favorites` 🔒            | The user's favorite listings, newest first             |
 | PUT    | `/favorites/:listingId` 🔒 | Add a favorite. Returns 204, also if it already exists |
 | DELETE | `/favorites/:listingId` 🔒 | Remove a favorite. Returns 204                         |
@@ -175,7 +173,6 @@ User object (only ever returned to that user):
 
 - Choose between Bearer JWTs and HttpOnly sessions, including logout, CORS and the registration response.
 - Agree on verification and recovery requirements, the public representation of integer user IDs and separate names, and phone visibility.
-- Delete image files together with their listing once uploads are implemented.
 
 ## Out-of-scope functionality
 

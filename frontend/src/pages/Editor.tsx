@@ -14,11 +14,20 @@ import { useRemote } from '../hooks/useRemote';
 import { useUser } from '../hooks/useUser';
 import {
   createListing,
+  deleteImage,
   deleteListing,
   loadListing,
   maxPrice,
   updateListing,
+  uploadImages,
 } from '../services/listings';
+import {
+  photosOf,
+  readImage,
+  removedPositions,
+  validImages,
+  type Photo,
+} from '../services/images';
 import { priceError } from '../services/marketplace';
 import { euros } from '../services/price';
 import type { Listing } from '../types/marketplace';
@@ -39,12 +48,18 @@ export function Editor() {
     return <EmptyState>{t('listingMissing')}</EmptyState>;
   return <ListingForm key={id ?? 'create'} item={item} />;
 }
+function cover([first, ...additionalImages]: Photo[]) {
+  return { image: first.image, alt: first.alt, additionalImages };
+}
 function ListingForm({ item }: { item?: Listing }) {
   const { t, i18n } = useTranslation();
   const user = useUser()!;
   const navigate = useNavigate();
   const dialog = useRef<HTMLDialogElement>(null);
   const [free, setFree] = useState(item?.price === 0);
+  const [images, setImages] = useState(() => (item ? photosOf(item) : []));
+  // Retries after a failed upload must not publish the listing twice.
+  const saved = useRef(item);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<Listing>();
@@ -57,8 +72,10 @@ function ListingForm({ item }: { item?: Listing }) {
         replace: true,
         state: { saved: true, published: !item, deleted: to === '/profil' },
       });
-    } catch {
-      setError('failure');
+    } catch (reason) {
+      const partial =
+        reason instanceof Error && reason.message === 'photosFailed';
+      setError(partial ? 'photosFailed' : 'failure');
       setBusy(false);
     }
   }
@@ -85,6 +102,7 @@ function ListingForm({ item }: { item?: Listing }) {
             (!free && Number(price) === 0)
           )
             return setError(Number(price) === 0 ? 'positive' : 'invalidPrice');
+          if (!images.length) return setError('photos');
           setError('');
           setPreview({
             ...item,
@@ -98,8 +116,7 @@ function ListingForm({ item }: { item?: Listing }) {
             seller: user.firstName,
             owner: user.owner,
             createdAt: item?.createdAt ?? new Date().toISOString(),
-            image: item?.image ?? '',
-            alt: item?.alt ?? 'noImage',
+            ...cover(images),
           });
         }}
       >
@@ -182,9 +199,51 @@ function ListingForm({ item }: { item?: Listing }) {
             />
             {t('free')}
           </label>
-          <p className="rounded-xl bg-cream p-4 text-sm">{t('photosSoon')}</p>
+          <label className="relative cursor-pointer rounded-xl border border-dashed border-forest p-4 bg-cream focus-within:ring">
+            {t('photos')}
+            <input
+              className="absolute inset-0 w-full opacity-0"
+              disabled={busy}
+              type="file"
+              multiple
+              accept="image/jpeg,image/png"
+              onChange={async (e) => {
+                const files = Array.from(e.target.files ?? []);
+                e.target.value = '';
+                if (!validImages(files, images.length))
+                  return setError('photos');
+                setBusy(true);
+                try {
+                  const added = await Promise.all(files.map(readImage));
+                  setImages((prev) => [...prev, ...added]);
+                  setError('');
+                } catch {
+                  setError('photos');
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            />
+          </label>
+          <div className="flex flex-wrap gap-3">
+            {images.map((photo, index) => (
+              <button
+                type="button"
+                className="text-xs underline"
+                key={index}
+                onClick={() => setImages(images.filter((_, i) => i !== index))}
+              >
+                <img
+                  className="size-24 rounded-xl object-cover"
+                  alt=""
+                  src={photo.image}
+                />
+                {t('removePhoto')} {index + 1}
+              </button>
+            ))}
+          </div>
           <Button disabled={busy} type="submit">
-            {t('preview')}
+            {t(busy ? 'loading' : 'preview')}
           </Button>
           {item && (
             <button
@@ -225,10 +284,19 @@ function ListingForm({ item }: { item?: Listing }) {
                   condition,
                   location,
                 };
-                const saved = item
-                  ? await updateListing(item.id, input)
+                const listing = saved.current
+                  ? await updateListing(saved.current.id, input)
                   : await createListing(input);
-                return '/oglasi/' + saved.id;
+                saved.current = listing;
+                const files = images.flatMap(({ file }) => file ?? []);
+                try {
+                  for (const position of removedPositions(listing, images))
+                    await deleteImage(listing.id, position);
+                  if (files.length) await uploadImages(listing.id, files);
+                } catch {
+                  throw new Error('photosFailed');
+                }
+                return '/oglasi/' + listing.id;
               })
             }
           >

@@ -15,6 +15,7 @@ import {
   Phone,
   UserRound,
 } from 'lucide-react';
+import { SellerPhone } from '../components/SellerPhone';
 import { ListingCard } from '../components/ListingCard';
 import { ProductGallery } from '../components/ProductGallery';
 import {
@@ -38,7 +39,7 @@ const dateFormat = (language: string) =>
     timeZone: 'Europe/Ljubljana',
   });
 
-function SellerPanel({ seller }: { seller: string }) {
+function SellerPanel({ id, seller }: { id: string; seller: string }) {
   const { t } = useTranslation();
   const user = useUser();
   const [open, setOpen] = useState(false);
@@ -72,9 +73,7 @@ function SellerPanel({ seller }: { seller: string }) {
         className="mt-4 rounded-xl bg-cream p-4 text-sm"
       >
         {user ? (
-          <p>
-            {t('phone')} · {t('noPhone')}
-          </p>
+          open && <SellerPhone id={id} />
         ) : (
           <>
             <p className="flex items-start gap-2 leading-relaxed">
@@ -206,7 +205,7 @@ export function ListingDetails() {
           ) : (
             <>
               <PurchaseActions key={listing.id} item={listing} />
-              <SellerPanel seller={listing.seller} />
+              <SellerPanel id={listing.id} seller={listing.seller} />
             </>
           )}
           {reports.has(listing.id) ? (
